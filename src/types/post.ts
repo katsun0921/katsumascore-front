@@ -17,6 +17,10 @@ export type Post = {
   originalTitle?: string;
   excerpt: string;
   image: string | null;
+  /** カード表示用の縮小画像（幅 480px 以上の WP 生成サイズ）。生成サイズが無いときは未設定で、`image` を使う */
+  imageSmall?: string;
+  /** ヒーロー等の大きめ表示用の縮小画像（幅 768px 以上の WP 生成サイズ）。生成サイズが無いときは未設定で、`image` を使う */
+  imageMedium?: string;
   publishedAt: string;
   /** WP `modified`（更新日時）。WP正規化以外の生成経路では未設定 */
   updatedAt?: string;

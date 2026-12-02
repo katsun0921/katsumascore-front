@@ -273,6 +273,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `transport.ts` | WP 通信の共通入口 `wpFetch`。ビルド中（`WP_SSG_BUILD=1`）だけ同時4件制限・30秒タイムアウト・最大3回再試行・同一URL応答の共有を行う。実行時は呼び出し元の `signal` に従う。`WP_BUILD_TOKEN` 設定時は WP の REST 配下にだけ `x-build-token` を付与。`isStrictWpBuild` はトークン登録済みビルドで取得失敗を致命的にする判定。`WP_ORIGIN_SECRET` 設定時は `X-Origin-Secret` も付与し、JSON応答中の画像URLを `/media/` へ書き換える |
 | `originSecret.ts` | `withOriginSecret`。`WP_ORIGIN_SECRET`（Workers の secret）がある環境だけ `X-Origin-Secret` を付ける。Worker から同一ゾーンの cms を取る通信には Cloudflare の Transform Rule が効かないため、アプリ側から送る |
 | `mediaUrl.ts` | `rewriteMediaUrls`（WP応答JSON中の画像URLを `{NEXT_PUBLIC_SITE_URL}/media/` へ書き換え。`\/` エスケープ形も対応）、`toUploadsPath`（`/media/*` のパス検証）、`getMediaBaseUrl` |
+| `imageSizes.ts` | `pickSizedImageUrl`。アイキャッチの `media_details.sizes` から、必要な幅以上で最小の縮小画像URLを選ぶ（トリミング済みサイズは除外）。`images.unoptimized` のため Next.js では縮小されず、`transform.ts` が `Post.imageSmall`（幅480px以上・カード用）/ `Post.imageMedium`（幅768px以上・ヒーロー用）に入れる。TOP（`homeStaticProps.ts`）のカードとヒーローで使用 |
 | `responseCache.ts` | ビルド中の WP 応答キャッシュ（既定 256MiB 上限・成功応答のみ・メモリのみ） |
 | `staticPaths.ts` | 詳細 SSG のパス列挙（`makeDetailStaticPaths` / `makePostStaticPaths` / `seasonalDetailStaticPaths`）。`X-WP-TotalPages` で全件取得し、件数不一致はトークン登録済みビルドで中止。`formatVodSnapshotDate` は生成時の JST 日付（YYYY-MM-DD） |
 | `vodServices.ts` | `toVodServices`。ACF フィールド名 → `VodService` の純粋変換（ブラウザからも参照するため通信モジュールから分離） |
