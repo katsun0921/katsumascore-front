@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { PageLayout } from '@/components/templates/PageLayout';
 import { Breadcrumbs } from '@/components/features/Breadcrumbs';
 import { PostHeader } from '@/components/features/Post/PostHeader';
@@ -24,7 +25,7 @@ import { useExternalLinks } from '@/hooks/useExternalLinks';
 import type { ReactNode } from 'react';
 import type { PostDetailProps } from './PostDetail.types';
 
-export const PostDetail = ({ post, genres, actorTermEntries, postId }: PostDetailProps) => {
+export const PostDetail = ({ post, genres, actorTermEntries, postId, fontClassName }: PostDetailProps) => {
   const locale = useLocale();
   const workTitle =
     locale === 'en' ? (post.originalTitle ?? post.title) : post.title;
@@ -57,7 +58,7 @@ export const PostDetail = ({ post, genres, actorTermEntries, postId }: PostDetai
 
   return (
     <PageLayout>
-      <div data-component='PostDetail' className='bg-[linear-gradient(to_bottom,var(--color-secondary),var(--color-primary-dark))] px-4 pb-4'>
+      <div data-component='PostDetail' className={clsx('bg-[linear-gradient(to_bottom,var(--color-secondary),var(--color-primary-dark))] px-4 pb-4', fontClassName)}>
 
         {/* PostHeader：記事タイトル/公式タイトル/スタジオなど主要なヘッダー情報を表示 */}
         <PostHeader
@@ -91,7 +92,7 @@ export const PostDetail = ({ post, genres, actorTermEntries, postId }: PostDetai
         />
       </div>
       {/* body: 最大幅・中央・flex（md以上） */}
-      <div data-component='PostDetail' className='md:flex relative mx-auto mt-8 pb-8'>
+      <div data-component='PostDetail' className={clsx('md:flex relative mx-auto mt-8 pb-8', fontClassName)}>
 
         {/* main: メインカラム */}
         <div className='w-full min-w-0 px-4'>

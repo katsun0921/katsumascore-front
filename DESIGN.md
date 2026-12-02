@@ -281,6 +281,8 @@ Score コンポーネントはサイトで最も目立つ要素であり、専�
 
 Typography は**役割**と**言語**で管理する。コンポーネント内に `font-family` を直書きしない。
 
+共通書体は `src/pages/_app.tsx` の `next/font` で読み込み、`--webfont-*` 変数を経由して `globals.css` のトークンから参照する。レンダリングを待たせる Google Fonts の外部 `@import` は使わない。日本語フォントは `preload: false` にし、表示に必要な文字範囲だけを取得する。Rampart One と Yusei Magic は `src/styles/postAccentFonts.ts` で定義し、映画・ドラマ・アニメの記事ルートの表示領域に適用する。Storybook は `.storybook/preview-head.html` から同じ書体を読み込む。
+
 ### 日本語フォント
 
 | Token | フォント | 役割 |
