@@ -281,6 +281,8 @@ Score コンポーネントはサイトで最も目立つ要素であり、専�
 
 Typography は**役割**と**言語**で管理する。コンポーネント内に `font-family` を直書きしない。
 
+Web フォントは `src/pages/_app.tsx` の `next/font` でのみ読み込む。`globals.css` に Google Fonts の `@import` を書かない（CSS の読み込み後にさらに読み込みが連鎖し、表示を止めるため）。日本語フォントは `preload: false` にし、使わない文字範囲のファイルを先読みさせない。書体を追加するときは `_app.tsx` に `next/font` を足し、`--webfont-*` 変数を経由して `globals.css` のトークンから参照する。Storybook 用には `.storybook/preview-head.html` にも同じ書体を追加する。
+
 ### 日本語フォント
 
 | Token | フォント | 役割 |

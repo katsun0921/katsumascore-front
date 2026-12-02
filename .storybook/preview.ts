@@ -31,7 +31,7 @@ const preview: Preview = {
         {
           style: {
             '--font-body': '"Noto Sans JP"',
-            '--font-heading': '"Shippori Mincho"',
+            '--font-heading': '"Kaisei Tokumin"',
           } as CSSProperties,
         },
         createElement(

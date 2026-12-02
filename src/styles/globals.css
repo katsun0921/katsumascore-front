@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Kaisei+Tokumin:wght@400;500;700&family=Rampart+One&family=Yusei+Magic&display=swap");
 @import "tailwindcss";
 @import "./reset.css" layer(base);
 @import "./generated/breakpoints.css";
@@ -337,12 +336,16 @@ h6 {
   font-family: var(--font-heading);
 }
 
+/*
+ * --webfont-* は pages/_app.tsx の next/font が :root に定義する実フォント名。
+ * Storybook では .storybook/preview-head.html が同じ変数を定義する。
+ */
 :root {
-  --font-ja-body: "Noto Sans JP", system-ui, sans-serif;
-  --font-ja-heading: "Kaisei Tokumin", serif;
-  --font-accent-strong: "Rampart One", sans-serif;
-  --font-accent-soft: "Yusei Magic", sans-serif;
-  --font-en-base: "Inter", system-ui, sans-serif;
+  --font-ja-body: var(--webfont-noto-sans-jp), system-ui, sans-serif;
+  --font-ja-heading: var(--webfont-kaisei-tokumin), serif;
+  --font-accent-strong: var(--webfont-rampart-one), sans-serif;
+  --font-accent-soft: var(--webfont-yusei-magic), sans-serif;
+  --font-en-base: var(--webfont-inter), system-ui, sans-serif;
   --font-body: var(--font-ja-body);
   --font-heading: var(--font-ja-heading);
   --font-ui: var(--font-en-base);
