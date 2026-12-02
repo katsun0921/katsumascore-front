@@ -119,7 +119,7 @@ const fontEntries: FontEntry[] = [
   {
     name: 'Japanese Accent Strong',
     token: '--font-accent-strong / .font-accent-strong',
-    stack: 'var(--webfont-rampart-one) /* Rampart One */, sans-serif',
+    stack: 'var(--webfont-rampart-one, sans-serif) /* 記事では Rampart One */',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--accent-strong',
     sampleText: 'ランキング・スコア・特集で強いインパクトを与える限定書体です。',
     note: '常用禁止です。ランキング・スコア・特集など視線を止めたい場面に限定します。',
@@ -127,7 +127,7 @@ const fontEntries: FontEntry[] = [
   {
     name: 'Japanese Accent Soft',
     token: '--font-accent-soft / .font-accent-soft',
-    stack: 'var(--webfont-yusei-magic) /* Yusei Magic */, sans-serif',
+    stack: 'var(--webfont-yusei-magic, sans-serif) /* 記事では Yusei Magic */',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--accent-soft',
     sampleText: 'タグ・補助ラベル・軽いCTAに親しみと軽やかさで寄り添う書体です。',
     note: '常用禁止です。タグ・補助ラベル・軽い CTA に限定して使います。',

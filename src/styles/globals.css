@@ -338,13 +338,14 @@ h6 {
 
 /*
  * --webfont-* は pages/_app.tsx の next/font が :root に定義する実フォント名。
- * Storybook では .storybook/preview-head.html が同じ変数を定義する。
+ * 記事は装飾フォントのトークンを記事領域で上書きする。
+ * Storybook は .storybook/preview-head.html で各書体を定義する。
  */
 :root {
   --font-ja-body: var(--webfont-noto-sans-jp), system-ui, sans-serif;
   --font-ja-heading: var(--webfont-kaisei-tokumin), serif;
-  --font-accent-strong: var(--webfont-rampart-one), sans-serif;
-  --font-accent-soft: var(--webfont-yusei-magic), sans-serif;
+  --font-accent-strong: var(--webfont-rampart-one, sans-serif);
+  --font-accent-soft: var(--webfont-yusei-magic, sans-serif);
   --font-en-base: var(--webfont-inter), system-ui, sans-serif;
   --font-body: var(--font-ja-body);
   --font-heading: var(--font-ja-heading);
