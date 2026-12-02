@@ -99,7 +99,6 @@
   &__scoreBlock {
     display: flex;
     align-items: flex-start;
-    opacity: 0;
   }
 
   &__scoreCard {
@@ -167,7 +166,6 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-    opacity: 0;
     max-width: 520px;
   }
 
@@ -275,11 +273,5 @@
 
   &__swiperImage {
     object-fit: cover;
-  }
-
-  /** GSAP チャンク読み込み失敗時 — __scoreBlock / __textBlock の opacity:0 を打ち消す */
-  &--noGsap &__scoreBlock,
-  &--noGsap &__textBlock {
-    opacity: 1;
   }
 }

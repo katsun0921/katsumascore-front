@@ -1,6 +1,5 @@
 'use client';
 
-import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -39,17 +38,8 @@ const FALLBACK_SLIDES: HomeHeroSlide[] = [
   },
 ];
 
+/** 表示枚数の上限。どのスライドを出すかはサーバー側（buildHeroFromPosts）で決める */
 const DISPLAY_COUNT = 3;
-
-/** スライド配列をフィッシャー–イェーツ法でシャッフルし先頭 n 件を返す */
-const pickRandom = (slides: HomeHeroSlide[], n: number): HomeHeroSlide[] => {
-  const arr = [...slides];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr.slice(0, n);
-};
 
 const RANK_CLASS_MAP: Record<HomeHeroSlide['rank'], string> = {
   SS: 'homeHero__rank--ss',
@@ -62,8 +52,6 @@ const RANK_CLASS_MAP: Record<HomeHeroSlide['rank'], string> = {
 export const HomeHero = ({ slides }: HomeHeroProps) => {
   const locale = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
-  /** GSAP の動的 import が失敗したとき SCSS の opacity:0 のまま固定されないよう表示を確実にする */
-  const [motionFallback, setMotionFallback] = useState(false);
 
   const scoreBlockRef    = useRef<HTMLDivElement>(null);
   const textBlockRef     = useRef<HTMLDivElement>(null);
@@ -72,13 +60,10 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
   const gsapRef          = useRef<typeof import('gsap').gsap | null>(null);
   const tlRef            = useRef<{ kill: () => void } | null>(null);
   const isAnimatingRef   = useRef(false);
-  const hasInitializedRef = useRef(false);
   const prefixClassName = 'homeHero';
 
-  const [slideList] = useState<HomeHeroSlide[]>(() => {
-    const pool = Array.isArray(slides) && slides.length > 0 ? slides : FALLBACK_SLIDES;
-    return pool.length <= DISPLAY_COUNT ? pool : pickRandom(pool, DISPLAY_COUNT);
-  });
+  // 乱数を使うと SSR と hydration で内容が食い違うため、受け取った順に先頭から使う
+  const slideList = (Array.isArray(slides) && slides.length > 0 ? slides : FALLBACK_SLIDES).slice(0, DISPLAY_COUNT);
   const current = slideList[activeIndex] ?? slideList[0];
   const rankClassName = RANK_CLASS_MAP[current.rank] ?? RANK_CLASS_MAP.A;
   const displayScore = Number.isFinite(current.score) ? current.score : 0;
@@ -121,30 +106,28 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
       .to(textBlockRef.current, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, '-=0.7');
   };
 
-  // 初回登場（GSAP は動的 import でメインバンドルから分離）
+  // 初回は SSR の HTML をそのまま見せる（Speed Index のため、GSAP 到着まで隠さない）。
+  // GSAP はスライド切り替えの演出にだけ使うので、ブラウザが空いてから読み込む。
   useEffect(() => {
     let cancelled = false;
-    void import('gsap')
-      .then(({ gsap }) => {
-        if (cancelled) return;
-        gsapRef.current = gsap;
-        gsap.set([scoreBlockRef.current, textBlockRef.current], { opacity: 0, y: 0 });
-        const initTl = gsap.timeline({ delay: 0.3 });
-        initTl.call(() => {
-          hasInitializedRef.current = true;
-          animateIn(slideList[0].score);
+    const load = () => {
+      void import('gsap')
+        .then(({ gsap }) => {
+          if (!cancelled) gsapRef.current = gsap;
+        })
+        .catch(() => {
+          // 読み込めなくても切り替えは animateOut / animateIn の非 GSAP 経路で動く
         });
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setMotionFallback(true);
-        hasInitializedRef.current = true;
-        animateIn(slideList[0].score);
-      });
+    };
+    const canIdle = typeof window.requestIdleCallback === 'function';
+    const handle = canIdle
+      ? window.requestIdleCallback(load, { timeout: 3000 })
+      : window.setTimeout(load, 1500);
     return () => {
       cancelled = true;
+      if (canIdle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSlideChange = (realIndex: number) => {
@@ -156,9 +139,13 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
     });
   };
 
-  // activeIndex が変わったらアニメーションIn
+  // activeIndex が変わったらアニメーションIn（初回描画では動かさない）
+  const isFirstRenderRef = useRef(true);
   useEffect(() => {
-    if (!hasInitializedRef.current) return; // 初回はuseEffect[0]が担う
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
     animateIn(slideList[activeIndex].score);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
@@ -166,7 +153,7 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
   return (
     <section
       data-component='HomeHero'
-      className={clsx(prefixClassName, motionFallback && `${prefixClassName}--noGsap`)}
+      className={prefixClassName}
       aria-label={t(messages, ['section', 'ariaLabel'], locale)}
     >
       {/* 背景レイヤー */}
