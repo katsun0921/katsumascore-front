@@ -332,3 +332,10 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - ローカルのmacOS arm64環境には公式バイナリをSHASUMS256で照合して追加し、シェルとHuskyのPATHを新しいインストール先へ更新した。既存セッションでは旧PATHが引き継がれるため、検証コマンドには新しいPATHを明示した。新しい対話ログインシェルでNode.js 24.22.3 / npm 11.11.0を確認した。
 - Node.js 24.22.3 / npm 11.11.0で `npm ci --engine-strict`、型チェック、Lint、SSGテスト69件、WPスキーマテスト2件が成功した。SSGテストはサンドボックス内のlocalhost待受制限（`listen EPERM`）により一度失敗し、制限外での再実行で全件成功した。
 - インストール時のnpm監査は0件。既存の間接依存 `node-domexception@1.0.0` の非推奨警告は残る。本番ビルド、GitHub Actionsの実行、Cloudflareへのデプロイは未実施。
+
+## 2026-12-03 `/_next/static` の長期キャッシュ設定
+
+- PageSpeed Insightsで、本番の `/_next/static/*`（JS・CSS・フォント）が `Cache-Control: public, max-age=0, must-revalidate` で配信され、ブラウザに残らないと指摘された。Workers Static Assetsの既定値で、OpenNext側の設定は無かった。
+- OpenNextの推奨（`opennextjs-cloudflare migrate` が生成する内容と同じ）に従い、`public/_headers` に `/_next/static/*` → `public,max-age=31536000,immutable` を追加した。`public/` はビルド時に `.open-next/assets` へコピーされ、Workers Static Assetsが `_headers` を読む。
+- 対象はファイル名にハッシュを含む `/_next/static` のみ。`/media/` は `src/pages/api/media/[...path].ts` の `CACHE_CONTROL` で別に管理しており、今回は変えていない。
+- 再訪問時の読み込みが速くなる変更で、初回訪問を測るPSIのラボ値（Speed Index）にはほぼ効かない。デプロイ後の実ヘッダー確認は未実施。
