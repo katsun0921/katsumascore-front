@@ -198,7 +198,9 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
                 fill
                 sizes='100vw'
                 className={`${prefixClassName}__bgImg${i === activeIndex ? ' is-active' : ''}`}
-                priority={i === 0}
+                // 1枚目は LCP。preload（旧 priority）は優先度が付かないため、本文の img を高優先度で取得させる
+                loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === 0 ? 'high' : 'auto'}
               />
             )}
           </div>
