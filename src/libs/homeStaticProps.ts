@@ -156,6 +156,8 @@ const buildHeroFromPosts = (posts: Post[]): HomeHeroProps => {
       href: p.slug,
       // 原寸ではなくヒーロー用の縮小画像を使う（無ければ原寸）
       image: p.imageMedium ?? p.image ?? "/images/mock-image.webp",
+      // カードは幅 220〜260px なので、カード用のさらに小さい縮小画像を使う
+      ...(p.imageSmall !== undefined ? { cardImage: p.imageSmall } : {}),
     };
   });
   if (slides.length === 0) {

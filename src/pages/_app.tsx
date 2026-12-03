@@ -7,24 +7,27 @@ import { useRouter } from 'next/router';
 
 /*
  * Web フォントは next/font に一本化する（globals.css の Google Fonts @import は表示を止めるため廃止）。
- * 太さは旧 @import と同じ指定にそろえ、見た目を変えない。
  * 日本語フォントは文字範囲ごとに 100 以上のファイルへ分割されるため、preload すると
  * 使わない範囲まで毎回ダウンロードしてしまう。preload: false にして、表示に必要な範囲だけを取得させる。
+ *
+ * 太さ（weight）の方針:
+ * next/font は太さ1種類ごとに、分割したファイルの数だけ @font-face を全ページ共通の CSS に書き出す。
+ * この CSS は表示を止めるため、太さを1種類増やすと日本語フォントでは約120個（約94KB）ずつ表示が遅れる。
+ * - Inter / Noto Sans JP は可変フォント（weight を省略）にする。太さ1種類分の定義で 100〜900 のすべての太さを本来の形で表示できる
+ * - Kaisei Tokumin は可変フォントが無いため、使っている 400（本文中）と 700（見出し）だけを読み込む
  */
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
 });
 
 const notoSansJP = Noto_Sans_JP({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
   preload: false,
 });
 
 const kaiseiTokumin = Kaisei_Tokumin({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
+  weight: ['400', '700'],
   preload: false,
 });
 

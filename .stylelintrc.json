@@ -7,6 +7,14 @@
     "color-function-notation": null,
     "color-no-hex": true,
     "declaration-empty-line-before": null,
+    "declaration-property-value-allowed-list": [
+      {
+        "font-weight": ["400", "500", "700", "normal", "bold", "inherit", "/^var\\(--font-weight-(medium|bold)\\)$/"]
+      },
+      {
+        "message": "font-weight は 400 / 500 / 700 のみ使えます（AGENTS.md「font-weight は3段階」）"
+      }
+    ],
     "declaration-property-value-keyword-no-deprecated": null,
     "font-family-name-quotes": null,
     "media-feature-range-notation": null,

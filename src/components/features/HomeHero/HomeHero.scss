@@ -125,7 +125,7 @@
   &__scoreVal {
     font-family: var(--font-ui);
     font-size: 38px;
-    font-weight: 900;
+    font-weight: 700;
     line-height: 1;
     color: var(--color-score-accent);
     text-shadow: 0 0 14px rgba(255, 70, 216, 0.4);
@@ -273,5 +273,46 @@
 
   &__swiperImage {
     object-fit: cover;
+  }
+
+  /*
+   * Swiper 起動前（SSR の HTML）も、起動後の cards 効果と同じ重なりで表示する。
+   * 起動前はカードが横一列に並び、起動後に重なりへ変わるため、画面が二度変わって Speed Index が悪化していた。
+   * 値は swiper/modules/effect-cards.mjs の初期状態（perSlideOffset: 8、perSlideRotate: 2、奥行き -100px／枚）と、
+   * swiper.css の .swiper-3d（perspective: 1200px）・カードの影（rgba(0, 0, 0, 0.15)）に合わせている。
+   */
+  &__swiper:not(.swiper-initialized) {
+    overflow: visible;
+    perspective: 1200px;
+
+    > .swiper-wrapper {
+      transform-style: preserve-3d;
+    }
+  }
+
+  &__swiper:not(.swiper-initialized) &__swiperSlide {
+    z-index: 3;
+    transform-origin: center bottom;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+
+    &:nth-child(n + 2)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+    }
+
+    &:nth-child(2) {
+      z-index: 2;
+      transform: translate3d(calc(-100% + 7.25%), 0, -100px) rotateZ(2deg);
+    }
+
+    &:nth-child(3) {
+      z-index: 1;
+      transform: translate3d(calc(-200% + 13%), 0, -200px) rotateZ(4deg);
+    }
   }
 }

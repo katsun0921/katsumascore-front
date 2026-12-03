@@ -37,7 +37,7 @@ export const PrivacyPolicyTemplate = () => {
       <div data-component='PrivacyPolicyTemplate' className='bg-color-bg px-4 py-8 pb-12'>
         <Container className='max-w-3xl space-y-10'>
           <nav aria-label={t(messages, ['toc', 'title'], locale)} className='rounded-sm border border-color-border bg-color-bg p-4'>
-            <p className='text-sm font-semibold text-color-primary'>{t(messages, ['toc', 'title'], locale)}</p>
+            <p className='text-sm font-bold text-color-primary'>{t(messages, ['toc', 'title'], locale)}</p>
             <ol className='mt-3 list-decimal space-y-2 pl-5 text-sm text-color-secondary'>
               {SECTION_IDS.map((id) => (
                 <li key={id}>
@@ -50,14 +50,14 @@ export const PrivacyPolicyTemplate = () => {
           </nav>
 
           <section id='section-usage' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'usage', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'usage', 'body'], locale)}</p>
           </section>
 
           <section id='section-disclosure' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'disclosure', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'disclosure', 'intro'], locale)}</p>
@@ -68,7 +68,7 @@ export const PrivacyPolicyTemplate = () => {
           </section>
 
           <section id='section-analytics' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'analytics', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'analytics', 'p1'], locale)}</p>
@@ -88,7 +88,7 @@ export const PrivacyPolicyTemplate = () => {
           </section>
 
           <section id='section-copyright' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'copyright', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'copyright', 'p1'], locale)}</p>
@@ -103,7 +103,7 @@ export const PrivacyPolicyTemplate = () => {
           </section>
 
           <section id='section-disclaimer' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'disclaimer', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'disclaimer', 'p1'], locale)}</p>
@@ -119,7 +119,7 @@ export const PrivacyPolicyTemplate = () => {
           </section>
 
           <section id='section-links' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'links', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'links', 'body'], locale)}</p>

@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPostsByPersonId } from '@/libs/api/wordpress';
 import { normalizeRouteLocale } from '@/libs/route';
+import type { ActorOtherWork } from '@/libs/actorWorks';
 
-type OtherWork = { title: string; href: string; character?: string };
+type OtherWork = ActorOtherWork;
 
 type ResponseData = OtherWork[] | { error: string };
 

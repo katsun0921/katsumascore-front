@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import type { ActorTermEntry } from '@/libs/loadPostDetailPage';
+import { fetchActorWorks } from '@/libs/actorWorks';
+import type { ActorOtherWork } from '@/libs/actorWorks';
 
-type OtherWork = { title: string; href: string; character?: string };
+type OtherWork = ActorOtherWork;
 
 /** キャスト名 → otherWorks の CSR フェッチ結果マップ */
 export type ActorWorksMap = Map<string, OtherWork[]>;
@@ -31,16 +33,8 @@ export const useActorWorks = (
     const fetchAll = async () => {
       const entries = await Promise.all(
         actorTermEntries.map(async ({ actorName, personId }) => {
-          try {
-            const res = await fetch(
-              `/api/actor-works?personId=${personId}&excludeId=${postId}`,
-            );
-            if (!res.ok) return null;
-            const works: OtherWork[] = await res.json();
-            return works.length > 0 ? ([actorName.toLowerCase(), works] as const) : null;
-          } catch {
-            return null;
-          }
+          const works = await fetchActorWorks(personId, postId);
+          return works && works.length > 0 ? ([actorName.toLowerCase(), works] as const) : null;
         }),
       );
 

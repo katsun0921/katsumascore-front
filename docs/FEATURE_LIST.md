@@ -252,7 +252,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `HomeTemplate` | `components/templates/HomeTemplate` | ホームページ |
 | `ListTemplate` | `components/templates/ListTemplate` | 映画 / アニメ / ドラマ / 劇場公開中 一覧（`filterOptionRows` でチップの行構成、`categoryLabel` でキッカーを差し替え可） |
 | `PostDetail` | `components/templates/PostDetail` | 記事詳細 |
-| `FranchiseTemplate` | `components/templates/FranchiseTemplate` | フランチャイズ詳細（Hero / CTA / Highlights / PostList / Timeline） |
+| `FranchiseTemplate` | `components/templates/FranchiseTemplate` | フランチャイズ詳細（Hero / CTA / Highlights / 作品一覧（種別ごとの見出し + `PostCardGrid`）/ スコア比較（`FranchiseScoreRanking`）/ Timeline） |
 | `PersonTemplate` | `components/templates/PersonTemplate` | 人物詳細（映画をもっと楽しむための人物ページ: 基本情報 / 編集部解説 / 人物の魅力 / キャリア / 作風・演技・演出（+得意ジャンル+映画界での位置づけ） / 代表作品 / おすすめ作品 / 出演・監督作品 / FAQ） |
 | `AboutTemplate` | `components/templates/AboutTemplate` | About ページ |
 | `CompanyTemplate` | `components/templates/CompanyTemplate` | 企業ページ |
@@ -373,6 +373,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `ranking.ts` (utils) | スコア → ランク変換（`getScoreRank`: 1〜5 → C/B/A/S/SS） |
 | `theaterListItemToPost.ts` (utils) | `/v1/theater-list` のレスポンス1件を表示用 `Post` へ変換 |
 | `toSerializableValue.ts` (utils) | `getStaticProps` 用シリアライズ変換 |
+| `franchisePosts.ts` | `groupFranchisePostsByType` / `rankFranchisePostsByScore` — フランチャイズ詳細の作品一覧を種別（映画・アニメ・ドラマ）ごとに分け、スコア比較用にスコア順へ並べる |
+| `actorWorks.ts` | `fetchActorWorks` — キャストの出演作品を `/api/actor-works` 経由で取得（コンポーネントから直接 fetch しないための窓口） |
 
 ### 4.5 キャッシュ（`src/libs/cache/`）
 
