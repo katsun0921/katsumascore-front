@@ -108,7 +108,7 @@
 | `GET /api/high-score` | `pages/api/high-score.ts` | 高スコア投稿取得 |
 | `GET /api/category-filter-posts` | `pages/api/category-filter-posts.ts` | カテゴリフィルタ投稿取得 |
 | `POST /api/revalidate` | `pages/api/revalidate.ts` | ISR Webhook（WordPress から呼び出し） |
-| `GET /media/*`（rewrite 先 `/api/media/*`） | `pages/api/media/[...path].ts` | WP の画像（`/wp-content/uploads/`）を `X-Origin-Secret` 付きで取得して返す。cms のホスト名を公開側へ出さない。画像拡張子・安全なパスのみ許可 |
+| `GET /media/*`（rewrite 先 `/api/media/*`） | `pages/api/media/[...path].ts` | WP の画像（`/wp-content/uploads/`）を `X-Origin-Secret` 付きで取得して返す。cms のホスト名を公開側へ出さない。画像拡張子・安全なパスのみ許可。`?w=<幅>`（許可幅のみ）があれば Cloudflare Images バインディングで WebP に縮小して返す（縮小不可時は原画像） |
 
 ---
 
@@ -382,6 +382,14 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------|------|
 | `version.ts` | キャッシュバージョン管理 |
 | `prerenderedPagesCache.ts` | OpenNext R2 キャッシュの互換層。Next 16.3 以降の Pages 実行時キーで miss したとき、ビルド時のパスキーへフォールバックする（`open-next.config.ts` で使用） |
+
+### 4.6 画像配信（`src/libs/media/`）
+
+| ファイル | 内容 |
+|---------|------|
+| `imageWidths.ts` | 縮小を許可する幅（`MEDIA_DEVICE_SIZES` / `MEDIA_IMAGE_SIZES`。`next.config` の `deviceSizes` / `imageSizes` と共通）と `parseMediaWidth`（クエリ `w` の検証） |
+| `imageLoader.ts` | `next/image` のカスタムローダー（`images.loaderFile`）。自サイトの `/media/*` にだけ `?w=<幅>` を付ける。静的画像・外部画像は URL を変えない |
+| `resizeMediaImage.ts` | `resizeMediaImage`。`/api/media` で Cloudflare Images バインディング（`env.IMAGES`）により WebP（品質75）へ縮小。原寸が指定幅以下・JPEG/PNG/WebP 以外・バインディング無し（`next dev`）では `null` |
 
 ---
 

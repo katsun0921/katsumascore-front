@@ -1,7 +1,12 @@
-/** `/media/*`（next.config の rewrites 経由）。WP の画像を秘密ヘッダー付きで取得して返す。cms のホスト名を公開側へ出さない。 */
+/**
+ * `/media/*`（next.config の rewrites 経由）。WP の画像を秘密ヘッダー付きで取得して返す。cms のホスト名を公開側へ出さない。
+ * `?w=<幅>`（`next/image` のローダーが付ける）があれば、Cloudflare Images で縮小して返す。縮小できなければ原画像を返す。
+ */
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { toUploadsPath } from '@/libs/api/wordpress/mediaUrl';
 import { withOriginSecret } from '@/libs/api/wordpress/originSecret';
+import { parseMediaWidth } from '@/libs/media/imageWidths';
+import { resizeMediaImage } from '@/libs/media/resizeMediaImage';
 
 /**
  * ブラウザは30日、Cloudflare は1日キャッシュする。
@@ -44,8 +49,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse): Promise<void>
       return;
     }
     // GETは本文を最後まで取得してから、成功時のキャッシュ設定を付ける。
-    const body = req.method === 'HEAD' ? null : Buffer.from(await upstream.arrayBuffer());
-    res.setHeader('Content-Type', contentType);
+    const original = req.method === 'HEAD' ? null : Buffer.from(await upstream.arrayBuffer());
+    const width = parseMediaWidth(req.query.w);
+    const resized = original && width ? await resizeMediaImage(original, contentType, width) : null;
+    const body = resized?.body ?? original;
+    res.setHeader('Content-Type', resized?.contentType ?? contentType);
     res.setHeader('Cache-Control', CACHE_CONTROL);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method === 'HEAD') {
