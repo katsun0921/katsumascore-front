@@ -282,7 +282,7 @@ Score コンポーネントはサイトで最も目立つ要素であり、専�
 
 Typography は**役割**と**言語**で管理する。コンポーネント内に `font-family` を直書きしない。
 
-共通書体は `src/pages/_app.tsx` の `next/font` で読み込み、`--webfont-*` 変数を経由して `globals.css` のトークンから参照する。レンダリングを待たせる Google Fonts の外部 `@import` は使わない。日本語フォントは `preload: false` にし、表示に必要な文字範囲だけを取得する。Rampart One と Yusei Magic は `src/styles/postAccentFonts.ts` で定義し、映画・ドラマ・アニメの記事ルートの表示領域に適用する。Storybook は `.storybook/preview-head.html` から同じ書体を読み込む。
+共通書体は `--webfont-*` 変数を経由して `globals.css` のトークンから参照する。Inter は `src/pages/_app.tsx` の `next/font` で自己ホストする。日本語の共通書体（Noto Sans JP / Kaisei Tokumin）は `next/font` を使わず、`src/pages/_document.tsx` がスクリプトで追加する `<link>` で Google Fonts から読み込む。`next/font` では文字範囲ごとの `@font-face`（2書体で約370件）が表示を止める共通 CSS に入るため。届くまでは `globals.css` の寸法合わせ済みフォールバック書体で表示する。CSS の `@import` や HTML に直接書いた `<link>` は表示を止めるため使わない。Rampart One と Yusei Magic は `src/styles/postAccentFonts.ts` で定義し、映画・ドラマ・アニメの記事ルートの表示領域に適用する。Storybook は `.storybook/preview-head.html` から同じ書体を読み込む。
 
 ### 日本語フォント
 

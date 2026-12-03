@@ -1,34 +1,21 @@
 import '@/styles/globals.css';
 import '@/styles/_app-component-styles.scss';
 import type { AppProps } from 'next/app';
-import { Inter, Kaisei_Tokumin, Noto_Sans_JP } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import Script from 'next/script';
 import { useRouter } from 'next/router';
 
 /*
- * Web フォントは next/font に一本化する（globals.css の Google Fonts @import は表示を止めるため廃止）。
- * 日本語フォントは文字範囲ごとに 100 以上のファイルへ分割されるため、preload すると
- * 使わない範囲まで毎回ダウンロードしてしまう。preload: false にして、表示に必要な範囲だけを取得させる。
- *
- * 太さ（weight）の方針:
- * next/font は太さ1種類ごとに、分割したファイルの数だけ @font-face を全ページ共通の CSS に書き出す。
- * この CSS は表示を止めるため、太さを1種類増やすと日本語フォントでは約120個（約94KB）ずつ表示が遅れる。
- * - Inter / Noto Sans JP は可変フォント（weight を省略）にする。太さ1種類分の定義で 100〜900 のすべての太さを本来の形で表示できる
- * - Kaisei Tokumin は可変フォントが無いため、使っている 400（本文中）と 700（見出し）だけを読み込む
+ * Web フォントの読み込み方針:
+ * - Inter（英字・UI）は next/font で自己ホストする。@font-face が数件で軽いため、全ページ共通の CSS に入れてよい。
+ * - Noto Sans JP（本文）と Kaisei Tokumin（見出し）は next/font を使わない。日本語フォントは文字範囲ごとに
+ *   100 以上のファイルへ分割され、next/font はその @font-face をすべて表示を止める共通 CSS に書き出す
+ *   （2書体で 370 件・gzip 後約 94KB。共通 CSS の約8割）。
+ *   代わりに pages/_document.tsx が Google Fonts の CSS を表示を止めない形で読み込む。
+ *   読み込みまでは globals.css の寸法合わせ済みフォールバック書体で表示する。
  */
 const inter = Inter({
   subsets: ['latin'],
-});
-
-const notoSansJP = Noto_Sans_JP({
-  subsets: ['latin'],
-  preload: false,
-});
-
-const kaiseiTokumin = Kaisei_Tokumin({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  preload: false,
 });
 
 /** 本番のみ読み込む GA4 測定 ID（`NEXT_PUBLIC_*` では持たない）。 */
@@ -42,12 +29,10 @@ const App = ({ Component, pageProps }: AppProps) => {
 
   return (
     <main>
-      {/* globals.css の --font-* トークンが参照する実フォント名を :root に定義する */}
+      {/* globals.css の --font-en-base が参照する Inter の実フォント名を :root に定義する */}
       <style jsx global>{`
         :root {
           --webfont-inter: ${inter.style.fontFamily};
-          --webfont-noto-sans-jp: ${notoSansJP.style.fontFamily};
-          --webfont-kaisei-tokumin: ${kaiseiTokumin.style.fontFamily};
         }
       `}</style>
       {/*
