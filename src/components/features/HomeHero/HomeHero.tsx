@@ -146,6 +146,20 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
     return () => window.removeEventListener('load', markLoaded);
   }, []);
 
+  // 自動切り替えは、ユーザーが最初に操作（スクロール・タップ・キー入力）してから始める。
+  // 読み込み直後に切り替わると、背景の入れ替えやスコアの数え上げで画面が変わり続け、
+  // 表示が完了しない扱いになって Speed Index が悪化するため。
+  useEffect(() => {
+    const events = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
+    const startAutoplay = () => {
+      events.forEach((name) => window.removeEventListener(name, startAutoplay));
+      const swiper = swiperRef.current;
+      if (swiper && !swiper.destroyed) swiper.autoplay.start();
+    };
+    events.forEach((name) => window.addEventListener(name, startAutoplay, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, startAutoplay));
+  }, []);
+
   const handleSlideChange = (realIndex: number) => {
     if (isAnimatingRef.current) return;
     isAnimatingRef.current = true;
@@ -235,7 +249,11 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
               pauseOnMouseEnter: false
             }}
             className={`${prefixClassName}__swiper`}
-            onSwiper={(swiper) => { swiperRef.current = swiper; swiper.autoplay.start(); }}
+            onSwiper={(swiper) => {
+              swiperRef.current = swiper;
+              // 自動切り替えは最初の操作まで止めておく（下の useEffect で開始する）
+              swiper.autoplay.stop();
+            }}
             onRealIndexChange={(swiper) => handleSlideChange(swiper.realIndex)}
           >
             {slideList.map((slide, i) => (
