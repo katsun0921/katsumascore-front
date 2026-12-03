@@ -339,3 +339,12 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - OpenNextの推奨（`opennextjs-cloudflare migrate` が生成する内容と同じ）に従い、`public/_headers` に `/_next/static/*` → `public,max-age=31536000,immutable` を追加した。`public/` はビルド時に `.open-next/assets` へコピーされ、Workers Static Assetsが `_headers` を読む。
 - 対象はファイル名にハッシュを含む `/_next/static` のみ。`/media/` は `src/pages/api/media/[...path].ts` の `CACHE_CONTROL` で別に管理しており、今回は変えていない。
 - 再訪問時の読み込みが速くなる変更で、初回訪問を測るPSIのラボ値（Speed Index）にはほぼ効かない。デプロイ後の実ヘッダー確認は未実施。
+
+## 2026-12-04 `/media/*` 画像を Cloudflare Images バインディングで縮小する
+
+- PSI（2026-12-04 0:02 計測）で、TOPのカード画像が表示 270×382 程度に対し 640×960 前後の原寸で配信され、自社画像だけで約 3.4 MB（削減見込み 2.8 MB）を占めていた。ネットワーク合計 6.3 MB が低速 4G の模擬計測で LCP 19.3 秒の主因と判断した。
+- `/_next/image`（OpenNext の画像最適化）は使わない。OpenNext は相対URLを `env.ASSETS`（静的アセット）からしか取得せず、`/media/*`（api/media 経由・`X-Origin-Secret` 必須）を扱えないため。`remotePatterns` で cms を直接指定すると cms のホスト名が HTML に出る。
+- 代わりに `next/image` のカスタムローダーが `/media/*?w=<幅>` を srcset に並べ、`pages/api/media/[...path].ts` が WP から取得した画像を `env.IMAGES`（wrangler の `images` バインディング）で WebP に縮小して返す。原寸が指定幅以下なら `info()`（課金対象外）で判定して原画像を返す。
+- 課金: 「元画像 × 変換パラメータ」の組み合わせを暦月ごとに1回数える（format・quality は含まない）。Free は月5,000件まで無料で超過分は失敗、Paid は5,000件込み＋$0.50/1,000件。幅は `src/libs/media/imageWidths.ts` の7種に限定し、一覧外の `w` は縮小しない。
+- `next dev` には Cloudflare コンテキストが無いため縮小せず原画像を返す。`wrangler dev`（ローカルの低精度シミュレーター）で `info` / `input().transform().output()` の動作を確認した（1000px・315 KB の WebP → 幅256px・20 KB）。本番での縮小・課金件数・Workers プランでの利用可否は未確認。
+- 幅指定のGETでバインディング未設定や一時的な変換失敗が起きた場合は、原画像を `Cache-Control: no-store` で返す。同じURLを再取得したときに変換を再試行できる。変換成功と変換不要の場合は既存の30日キャッシュを適用する。幅指定のHEADは変換を起動せず、応答もキャッシュしない。
