@@ -1,14 +1,16 @@
 /**
  * `/api/media` で、WP から取得した画像を Cloudflare Images バインディング（`env.IMAGES`）で縮小する。
  *
- * - 縮小できない環境（`next dev` などでバインディングが無い）や失敗時は `null` を返し、呼び出し側は原画像を返す。
+ * - バインディング未設定や変換失敗は `unavailable` として返し、原画像の長期キャッシュを防ぐ。
  * - 元画像の幅が指定幅以下なら縮小しない。`info()` は課金対象外なので、先に寸法を確認してから変換する。
  * - 出力は WebP（品質 75）。GIF（アニメーションの可能性）・SVG などは対象外。
  */
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
-/** 変換結果。`/api/media` の応答にそのまま使う。 */
-export type ResizedMediaImage = { body: Buffer; contentType: string };
+/** 変換結果。変換不要と変換不可を区別し、画像APIがキャッシュ方針を決める。 */
+type MediaResizeResult =
+  | { status: 'resized'; body: Buffer; contentType: string }
+  | { status: 'unchanged' | 'unavailable' };
 
 /** Images バインディングのうち、ここで使う部分だけの型（`@cloudflare/workers-types` を入れていないため）。 */
 type ImagesInfo = { format: string; width?: number; height?: number };
@@ -44,27 +46,30 @@ const toStream = (body: Buffer): ReadableStream<Uint8Array> => new Blob([new Uin
  * @param body — WP から取得した原画像。
  * @param contentType — 原画像の `Content-Type`。
  * @param width — 縮小後の幅（`parseMediaWidth` で許可済みのもの）。
- * @returns 縮小後の画像。縮小しない・できないときは `null`。
+ * @returns 縮小後の画像、変換不要、変換不可のいずれか。
  */
 export const resizeMediaImage = async (
   body: Buffer,
   contentType: string,
   width: number,
-): Promise<ResizedMediaImage | null> => {
+): Promise<MediaResizeResult> => {
   const mime = contentType.split(';')[0].trim().toLowerCase();
-  if (!RESIZABLE_TYPES.has(mime)) return null;
+  if (!RESIZABLE_TYPES.has(mime)) return { status: 'unchanged' };
   const images = getImagesBinding();
-  if (!images) return null;
+  if (!images) return { status: 'unavailable' };
   try {
     const info = await images.info(toStream(body));
-    if (!info.width || info.width <= width) return null;
+    if (!info.width) return { status: 'unavailable' };
+    if (info.width <= width) return { status: 'unchanged' };
     const result = await images
       .input(toStream(body))
       .transform({ width, fit: 'scale-down' })
       .output({ format: 'image/webp', quality: OUTPUT_QUALITY });
-    const resized = Buffer.from(await result.response().arrayBuffer());
-    return { body: resized, contentType: result.contentType() };
+    const response = result.response();
+    if (!response.ok) return { status: 'unavailable' };
+    const resized = Buffer.from(await response.arrayBuffer());
+    return { status: 'resized', body: resized, contentType: result.contentType() };
   } catch {
-    return null;
+    return { status: 'unavailable' };
   }
 };

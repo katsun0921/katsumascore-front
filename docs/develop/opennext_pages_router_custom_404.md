@@ -347,3 +347,4 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - 代わりに `next/image` のカスタムローダーが `/media/*?w=<幅>` を srcset に並べ、`pages/api/media/[...path].ts` が WP から取得した画像を `env.IMAGES`（wrangler の `images` バインディング）で WebP に縮小して返す。原寸が指定幅以下なら `info()`（課金対象外）で判定して原画像を返す。
 - 課金: 「元画像 × 変換パラメータ」の組み合わせを暦月ごとに1回数える（format・quality は含まない）。Free は月5,000件まで無料で超過分は失敗、Paid は5,000件込み＋$0.50/1,000件。幅は `src/libs/media/imageWidths.ts` の7種に限定し、一覧外の `w` は縮小しない。
 - `next dev` には Cloudflare コンテキストが無いため縮小せず原画像を返す。`wrangler dev`（ローカルの低精度シミュレーター）で `info` / `input().transform().output()` の動作を確認した（1000px・315 KB の WebP → 幅256px・20 KB）。本番での縮小・課金件数・Workers プランでの利用可否は未確認。
+- 幅指定のGETでバインディング未設定や一時的な変換失敗が起きた場合は、原画像を `Cache-Control: no-store` で返す。同じURLを再取得したときに変換を再試行できる。変換成功と変換不要の場合は既存の30日キャッシュを適用する。幅指定のHEADは変換を起動せず、応答もキャッシュしない。

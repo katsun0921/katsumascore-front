@@ -389,7 +389,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------|------|
 | `imageWidths.ts` | 縮小を許可する幅（`MEDIA_DEVICE_SIZES` / `MEDIA_IMAGE_SIZES`。`next.config` の `deviceSizes` / `imageSizes` と共通）と `parseMediaWidth`（クエリ `w` の検証） |
 | `imageLoader.ts` | `next/image` のカスタムローダー（`images.loaderFile`）。自サイトの `/media/*` にだけ `?w=<幅>` を付ける。静的画像・外部画像は URL を変えない |
-| `resizeMediaImage.ts` | `resizeMediaImage`。`/api/media` で Cloudflare Images バインディング（`env.IMAGES`）により WebP（品質75）へ縮小。原寸が指定幅以下・JPEG/PNG/WebP 以外・バインディング無し（`next dev`）では `null` |
+| `resizeMediaImage.ts` | `resizeMediaImage`。`/api/media` で Cloudflare Images バインディング（`env.IMAGES`）により WebP（品質75）へ縮小。変換不要と変換不可を区別し、変換不可時の原画像は `no-store` で返す |
 
 ---
 

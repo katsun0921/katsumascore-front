@@ -7,6 +7,8 @@ import mediaHandler from '../../src/pages/api/media/[...path]';
 
 const ORIGIN = 'https://cms.example.test';
 const MEDIA = 'https://site.example.test/media/';
+const cloudflareContextKey = Symbol.for('__cloudflare-context__');
+const savedCloudflareContext = Object.getOwnPropertyDescriptor(globalThis, cloudflareContextKey);
 
 test('画像URLを /media/ へ書き換える（通常・PHPの \\/ エスケープ・HTML本文）', () => {
   const plain = `{"source_url":"${ORIGIN}/wp-content/uploads/2026/09/a.webp"}`;
@@ -36,6 +38,8 @@ test('toUploadsPath は安全なパスと画像拡張子だけを通す', () => 
 const saved = { fetch: globalThis.fetch, api: process.env.WP_API_URL, secret: process.env.WP_ORIGIN_SECRET, site: process.env.NEXT_PUBLIC_SITE_URL, build: process.env.WP_SSG_BUILD };
 afterEach(() => {
   globalThis.fetch = saved.fetch;
+  if (savedCloudflareContext) Object.defineProperty(globalThis, cloudflareContextKey, savedCloudflareContext);
+  else Reflect.deleteProperty(globalThis, cloudflareContextKey);
   const restore = (key: string, value: string | undefined) => { if (value === undefined) delete process.env[key]; else process.env[key] = value; };
   restore('WP_API_URL', saved.api);
   restore('WP_ORIGIN_SECRET', saved.secret);
@@ -86,7 +90,7 @@ test('ビルド時: 秘密ヘッダーを付け、バッファ済み応答も書
 });
 
 /** 画像APIのステータス・ヘッダー・本文を記録する最小限の応答オブジェクト。 */
-const callMediaHandler = async (method = 'GET') => {
+const callMediaHandler = async (method = 'GET', width?: string) => {
   const headers = new Headers();
   const result = { status: 0, body: undefined as unknown };
   const response = {
@@ -96,7 +100,7 @@ const callMediaHandler = async (method = 'GET') => {
     send: (body: unknown) => { result.body = body; return response; },
   };
   await mediaHandler(
-    { method, query: { path: ['2026', '09', 'a.webp'] } } as unknown as NextApiRequest,
+    { method, query: { path: ['2026', '09', 'a.webp'], w: width } } as unknown as NextApiRequest,
     response as unknown as NextApiResponse,
   );
   return { headers, ...result };
@@ -142,5 +146,48 @@ test('画像API: GET・HEADの成功時は画像用のキャッシュ設定を�
   const head = await callMediaHandler('HEAD');
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('cache-control'), get.headers.get('cache-control'));
+  assert.equal(head.body, undefined);
+});
+
+test('画像API: 変換失敗時だけ原画像のキャッシュを抑え、同じ幅指定で再試行できる', async () => {
+  process.env.WP_API_URL = `${ORIGIN}/wp-json/wp/v2`;
+  const original = Buffer.from('original image');
+  const resized = Buffer.from('resized image');
+  globalThis.fetch = async () => new Response(original, { headers: { 'content-type': 'image/png' } });
+  let fail = true;
+  let originalWidth = 640;
+  const images = {
+    info: async () => ({ width: originalWidth }),
+    input: () => ({
+      transform: () => ({
+        output: async () => {
+          if (fail) throw new Error('image transformation unavailable');
+          return { response: () => new Response(resized), contentType: () => 'image/webp' };
+        },
+      }),
+    }),
+  };
+  Object.defineProperty(globalThis, cloudflareContextKey, { configurable: true, value: { env: { IMAGES: images } } });
+
+  const fallback = await callMediaHandler('GET', '256');
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.headers.get('cache-control'), 'no-store');
+  assert.equal(fallback.headers.get('content-type'), 'image/png');
+  assert.deepEqual(fallback.body, original);
+
+  fail = false;
+  const success = await callMediaHandler('GET', '256');
+  assert.equal(success.status, 200);
+  assert.match(success.headers.get('cache-control') ?? '', /^public, max-age=2592000/);
+  assert.equal(success.headers.get('content-type'), 'image/webp');
+  assert.deepEqual(success.body, resized);
+
+  originalWidth = 256;
+  const unchanged = await callMediaHandler('GET', '256');
+  assert.equal(unchanged.headers.get('cache-control'), success.headers.get('cache-control'));
+  assert.deepEqual(unchanged.body, original);
+
+  const head = await callMediaHandler('HEAD', '256');
+  assert.equal(head.headers.get('cache-control'), 'no-store');
   assert.equal(head.body, undefined);
 });
