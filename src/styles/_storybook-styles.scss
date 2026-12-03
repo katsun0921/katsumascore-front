@@ -1,0 +1,4 @@
+/* Storybook 専用ページのスタイル。.storybook/preview.ts からのみ読み込み、本番の共通CSSには含めない */
+@use "../components/storybook/DesignRules/DesignRules";
+@use "../components/storybook/ProjectOverview/ProjectOverview";
+@use "../components/typography/Typography/Typography";

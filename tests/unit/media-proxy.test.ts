@@ -137,7 +137,7 @@ test('画像API: GET・HEADの成功時は画像用のキャッシュ設定を�
   const get = await callMediaHandler();
   assert.equal(get.status, 200);
   assert.equal(get.headers.get('content-type'), 'image/webp');
-  assert.match(get.headers.get('cache-control') ?? '', /^public, max-age=3600, s-maxage=86400/);
+  assert.match(get.headers.get('cache-control') ?? '', /^public, max-age=2592000, s-maxage=86400/);
   assert.deepEqual(get.body, bytes);
   const head = await callMediaHandler('HEAD');
   assert.equal(head.status, 200);
