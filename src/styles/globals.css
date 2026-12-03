@@ -337,11 +337,37 @@ h6 {
 }
 
 /*
- * --webfont-* は pages/_app.tsx の next/font が :root に定義する実フォント名。
+ * 日本語フォント（Noto Sans JP / Kaisei Tokumin）は pages/_document.tsx が Google Fonts から
+ * 表示を止めずに読み込む。届くまでは下の寸法合わせ済みフォールバック（next/font が生成していた値と同じ）で表示し、
+ * 差し替わるときのレイアウトのずれを抑える。
+ */
+@font-face {
+  font-family: "Noto Sans JP Fallback";
+  src: local("Arial");
+  ascent-override: 110.73%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+  size-adjust: 104.76%;
+}
+
+@font-face {
+  font-family: "Kaisei Tokumin Fallback";
+  src: local("Times New Roman");
+  ascent-override: 96.37%;
+  descent-override: 23.93%;
+  line-gap-override: 0%;
+  size-adjust: 120.37%;
+}
+
+/*
+ * --webfont-inter は pages/_app.tsx の next/font が :root に定義する実フォント名。
+ * --webfont-noto-sans-jp / --webfont-kaisei-tokumin は Google Fonts の書体名とフォールバック。
  * 記事は装飾フォントのトークンを記事領域で上書きする。
  * Storybook は .storybook/preview-head.html で各書体を定義する。
  */
 :root {
+  --webfont-noto-sans-jp: "Noto Sans JP", "Noto Sans JP Fallback";
+  --webfont-kaisei-tokumin: "Kaisei Tokumin", "Kaisei Tokumin Fallback";
   --font-ja-body: var(--webfont-noto-sans-jp), system-ui, sans-serif;
   --font-ja-heading: var(--webfont-kaisei-tokumin), serif;
   --font-accent-strong: var(--webfont-rampart-one, sans-serif);
