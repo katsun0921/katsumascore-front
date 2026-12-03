@@ -3,7 +3,12 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { toUploadsPath } from '@/libs/api/wordpress/mediaUrl';
 import { withOriginSecret } from '@/libs/api/wordpress/originSecret';
 
-const CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+/**
+ * ブラウザは30日、Cloudflare は1日キャッシュする。
+ * WP は同じ名前のファイルを上書きせず別名（-1 など）で保存するため、URL が同じなら中身も変わらない前提で長くする。
+ * 同じ URL のまま画像を差し替えた場合、ブラウザに古い画像が最長30日残る。
+ */
+const CACHE_CONTROL = 'public, max-age=2592000, s-maxage=86400, stale-while-revalidate=86400';
 
 const handler = async (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
   // 成功が確定するまでは、404・502を含む応答をキャッシュしない。
