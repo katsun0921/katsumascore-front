@@ -118,6 +118,19 @@ const eslintConfig = defineConfig([
       },
   },
   // ─────────────────────────────────────────────────────────────────────────────
+  // font-weight は 400 / 500 / 700 のみ（AGENTS.md「font-weight は3段階」）
+  // 見出しの Kaisei Tokumin は 400 / 700 しか読み込まないため、書体ごとの見た目のずれを防ぐ。
+  // ─────────────────────────────────────────────────────────────────────────────
+  {
+    plugins: {
+      'katsumascore-ui': uiPlugin,
+    },
+    files: ['src/**/*.tsx'],
+    rules: {
+      'katsumascore-ui/no-unsupported-font-weight': 'error',
+    },
+  },
+  // ─────────────────────────────────────────────────────────────────────────────
   // Arrow functions only — no function declarations or named function expressions
   // Applies to all src/ TS/TSX files (stories excluded)
   // ─────────────────────────────────────────────────────────────────────────────

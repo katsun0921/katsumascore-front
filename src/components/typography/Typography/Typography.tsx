@@ -114,7 +114,7 @@ const fontEntries: FontEntry[] = [
     stack: 'var(--webfont-kaisei-tokumin) /* Kaisei Tokumin */, serif',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--heading',
     sampleText: '映画レビューに信頼と作品性を与える、日本語見出し用のセリフです。',
-    note: 'h1 と h2 の既定値です。Serif 600〜700 を見出しに限定して使います。',
+    note: 'h1 と h2 の既定値です。Serif 700 を見出しに限定して使います。',
   },
   {
     name: 'Japanese Accent Strong',
@@ -157,7 +157,7 @@ const weightRules = [
   'Sans 400: 本文',
   'Sans 500: UI',
   'Sans 700: 強調',
-  'Serif 600〜700: 見出し',
+  'Serif 700: 見出し',
 ];
 
 type FontSizeEntry = {

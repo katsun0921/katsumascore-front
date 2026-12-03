@@ -95,6 +95,7 @@ typography:
   fallbacks:
     sans: ["system-ui", "sans-serif"]
     serif: ["serif"]
+  # 使える太さはこの3つのみ（600・900 は使わず 700 に統一。AGENTS.md「font-weight は3段階」）
   weights:
     regular: 400
     medium: 500
