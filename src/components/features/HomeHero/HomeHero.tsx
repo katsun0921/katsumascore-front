@@ -18,7 +18,10 @@ export type HomeHeroSlide = {
   score: number;
   rank: 'SS' | 'S' | 'A' | 'B' | 'C';
   href: string;
+  /** 背景に使う画像（全幅表示のため大きめ） */
   image: string;
+  /** カード（幅 220〜260px）に使う縮小画像。未設定なら `image` を使う */
+  cardImage?: string;
 };
 
 export type HomeHeroProps = {
@@ -52,6 +55,9 @@ const RANK_CLASS_MAP: Record<HomeHeroSlide['rank'], string> = {
 export const HomeHero = ({ slides }: HomeHeroProps) => {
   const locale = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
+  // 2枚目以降の背景画像は透明で見えないため、ページの読み込みが終わってから取得する。
+  // 最初に見える 1 枚目の画像と通信を取り合わないようにし、Speed Index を改善する。
+  const [isPageLoaded, setIsPageLoaded] = useState(false);
 
   const scoreBlockRef    = useRef<HTMLDivElement>(null);
   const textBlockRef     = useRef<HTMLDivElement>(null);
@@ -130,6 +136,16 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
     };
   }, []);
 
+  useEffect(() => {
+    const markLoaded = () => setIsPageLoaded(true);
+    if (document.readyState === 'complete') {
+      markLoaded();
+      return;
+    }
+    window.addEventListener('load', markLoaded, { once: true });
+    return () => window.removeEventListener('load', markLoaded);
+  }, []);
+
   const handleSlideChange = (realIndex: number) => {
     if (isAnimatingRef.current) return;
     isAnimatingRef.current = true;
@@ -160,14 +176,17 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
       <div className={`${prefixClassName}__bg`} aria-hidden='true'>
         {slideList.map((slide, i) => (
           <div key={`${prefixClassName}__bg-${i}`} className={`${prefixClassName}__bgOverlay`}>
-            <Image
-              src={slide.image}
-              alt=''
-              fill
-              sizes='100vw'
-              className={`${prefixClassName}__bgImg${i === activeIndex ? ' is-active' : ''}`}
-              priority={i === 0}
-            />
+            {/* 読み込み完了前でも、切り替わって表示中になったスライドの画像はすぐ取得する */}
+            {(i === 0 || i === activeIndex || isPageLoaded) && (
+              <Image
+                src={slide.image}
+                alt=''
+                fill
+                sizes='100vw'
+                className={`${prefixClassName}__bgImg${i === activeIndex ? ' is-active' : ''}`}
+                priority={i === 0}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -222,7 +241,7 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
             {slideList.map((slide, i) => (
               <SwiperSlide key={`${prefixClassName}__card-${i}`} className={`${prefixClassName}__swiperSlide`}>
                 <Image
-                  src={slide.image}
+                  src={slide.cardImage ?? slide.image}
                   alt={slide.title}
                   fill
                   sizes='(max-width: 767px) 220px, 260px'
