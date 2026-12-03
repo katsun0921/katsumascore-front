@@ -111,11 +111,13 @@ const eslintConfig = defineConfig([
       // No arbitrary spacing, hardcoded breakpoints, max-width, or inline spacing props
       'katsumascore-ui/no-design-violation': 'error',
     },
-    // ■ i18nファイルだけ例外
-      files: ['**/i18n*.ts'],
-      rules: {
-        'katsumascore-ui/no-hardcoded-i18n': 'off',
-      },
+  },
+  // ■ i18nファイルだけ例外
+  {
+    files: ['**/i18n*.ts'],
+    rules: {
+      'katsumascore-ui/no-hardcoded-i18n': 'off',
+    },
   },
   // ─────────────────────────────────────────────────────────────────────────────
   // font-weight は 400 / 500 / 700 のみ（AGENTS.md「font-weight は3段階」）
