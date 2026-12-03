@@ -50,13 +50,17 @@ const App = ({ Component, pageProps }: AppProps) => {
           --webfont-kaisei-tokumin: ${kaiseiTokumin.style.fontFamily};
         }
       `}</style>
+      {/*
+        GA・AdSense はページの読み込み（load）後に読み込む。
+        読み込み中に取得すると、ヒーロー画像（LCP）と回線・メインスレッドを取り合い、LCP と Speed Index を遅らせるため。
+      */}
       {isProd && (
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-            strategy='afterInteractive'
+            strategy='lazyOnload'
           />
-          <Script id='google-analytics' strategy='afterInteractive'>{`
+          <Script id='google-analytics' strategy='lazyOnload'>{`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
@@ -65,7 +69,7 @@ const App = ({ Component, pageProps }: AppProps) => {
           `}</Script>
           <Script
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_PUBLISHER_ID}`}
-            strategy='afterInteractive'
+            strategy='lazyOnload'
             crossOrigin='anonymous'
           />
         </>
