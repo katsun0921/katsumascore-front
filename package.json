@@ -81,7 +81,7 @@
     "openapi-typescript": "^7.13.0",
     "playwright": "^1.65.1",
     "sass": "^1.108.2",
-    "storybook": "^10.6.9",
+    "storybook": "^11.0.2",
     "stylelint": "^18.2.0",
     "stylelint-config-standard-scss": "^18.0.0",
     "tailwindcss": "^4",
