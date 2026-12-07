@@ -348,3 +348,10 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - 課金: 「元画像 × 変換パラメータ」の組み合わせを暦月ごとに1回数える（format・quality は含まない）。Free は月5,000件まで無料で超過分は失敗、Paid は5,000件込み＋$0.50/1,000件。幅は `src/libs/media/imageWidths.ts` の7種に限定し、一覧外の `w` は縮小しない。
 - `next dev` には Cloudflare コンテキストが無いため縮小せず原画像を返す。`wrangler dev`（ローカルの低精度シミュレーター）で `info` / `input().transform().output()` の動作を確認した（1000px・315 KB の WebP → 幅256px・20 KB）。本番での縮小・課金件数・Workers プランでの利用可否は未確認。
 - 幅指定のGETでバインディング未設定や一時的な変換失敗が起きた場合は、原画像を `Cache-Control: no-store` で返す。同じURLを再取得したときに変換を再試行できる。変換成功と変換不要の場合は既存の30日キャッシュを適用する。幅指定のHEADは変換を起動せず、応答もキャッシュしない。
+
+## 2026-12-07 Next.js 16.5.0 のデプロイ後に Worker が HTTP 500 を返した
+
+- PR #323 のマージコミット `94eaaba` で Next.js と ESLint プラグインが 16.5.0 に更新された。OpenNext Cloudflare のロックバージョンは 1.20.19。運用調査では、同コミットの日次デプロイが 10:23 JST に成功した後、静的アセットは HTTP 200、Next.js を通るページ・API は `x-opennext: 1` 付きの HTTP 500 だった。WordPress REST は記事を返していた。[PR #323](https://github.com/katsun0921/katsumascore-front/pull/323)
+- 報告された応答は、workerd で `functions-config-manifest.json` の dynamic require が失敗する上流報告と一致する。本番 Worker の例外ログは未照合。[OpenNext Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)
+- 復旧用に Next.js と ESLint プラグインを 16.4.6 に固定し、Dependabot の 16.5 系更新を保留する。デプロイ直後に本番の `/ja` を GET し、短い再試行後も HTTP 200 が返らなければ GitHub Actions を失敗にする。
+- 緊急復旧では Cloudflare Workers の Deployments で直前の正常バージョンへ切り戻し、`/ja` の応答を確認する。切り戻し後も、修正前のコミットから定期デプロイが実行されると再発する。Next.js 16.5 系を再導入する際は対応版アダプターを使用し、`npm run preview` で `/ja` と SSG 記事を確認する。[OpenNext リリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)

@@ -13,6 +13,12 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Tokyo"
+    # OpenNext との互換性を確認するまで Next.js 16.5 系を保留する。
+    ignore:
+      - dependency-name: "next"
+        versions: ["16.5.x"]
+      - dependency-name: "@next/eslint-plugin-next"
+        versions: ["16.5.x"]
     groups:
       minor-and-patch:
         update-types:

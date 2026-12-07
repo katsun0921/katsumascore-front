@@ -86,6 +86,21 @@ jobs:
           trap 'echo "Build and deploy duration: $((SECONDS - started)) seconds"' EXIT
           npm run deploy
 
+      - name: 本番の日本語トップが HTTP 200 を返すことを確認
+        if: steps.eligibility.outputs.should_deploy == 'true'
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if status=$(curl --silent --show-error --max-time 20 --output /dev/null \
+              --write-out '%{http_code}' -H 'Cache-Control: no-cache' \
+              "https://www.katsumascore.blog/ja?deploy_check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}") && [ "$status" = 200 ]; then
+              exit 0
+            fi
+            echo "試行 ${attempt}/5: HTTP ${status:-000}"
+            if [ "$attempt" -lt 5 ]; then sleep 10; fi
+          done
+          echo '::error::本番の /ja が HTTP 200 を返しませんでした。'
+          exit 1
+
       - name: 生成数と所要時間を保存
         if: always() && steps.eligibility.outputs.should_deploy == 'true'
         uses: actions/upload-artifact@v7
