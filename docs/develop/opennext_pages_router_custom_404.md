@@ -379,3 +379,17 @@ Node更新と同じブランチで、開いていた依存更新PRをまとめ�
 - CIでは実行していないStorybookのストーリーテスト（`vitest --project storybook`）も、環境のChromiumを指定する一時設定で109ファイル・489件が成功した。
 - npm 11.21.3では、`@parcel/watcher`・`esbuild`・`workerd` のinstall scriptが `allowScripts` 未設定として警告される。今回の検証ではビルドに支障はなかった。
 - npm監査は9件（low 1・moderate 4・high 3・critical 1）。実WPを使うURL漏えい検査（e2e）、GitHub Actionsの実行、Cloudflareへのデプロイは未実施。
+
+### 同日：`@opennextjs/cloudflare` 1.20.20でWorkerのHTTP 500が再発しないかの確認
+
+2026-12-07のHTTP 500（Next.js 16.5.0とOpenNext 1.20.19の組み合わせ）を受けて、今回の更新で同じ障害が起きないかを確かめた。
+
+- Next.jsは `16.4.6`、`@next/eslint-plugin-next` も `16.4.6` の固定のままで、今回のブランチでは変えていない。Dependabotの `ignore` でも16.5系は除外されている。
+- 原因の [OpenNext Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)（Next.js 16.5.0で `functions-config-manifest.json` の動的requireが失敗し、全リクエストがHTTP 500になる）は、PR #1533で修正されてクローズ済み。修正は今回取り込んだ1.20.20に含まれる（[OpenNextリリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)）。今回はNext.js 16.4.6のままなので、この修正には依存しない。
+- 1.20.20は `@opennextjs/aws` 4.2.2への更新と、Server Actionsの転送、skew protection、native addonを含むパッケージのビルドなどのパッチ修正。
+- ローカルのworkerd（`wrangler dev`、実行時も `USE_WP_MOCK=true`）で検証した。`USE_WP_MOCK=true` でOpenNextビルド後、`opennextjs-cloudflare populateCache local` で事前生成キャッシュ84件を投入してから起動した。
+- 同じ手順で `origin/main`（OpenNext 1.20.19）も起動し、24のURLで応答を比べた。
+  - ページ（`/ja`・`/en`・一覧・SSG記事・季節まとめ・VOD・検索・about）、sitemap、API（`hello`・`search`・`high-score`）はどちらもHTTP 200。`x-opennext: 1` 付きのHTTP 500は1件もなかった。
+  - HTTPステータスとcontent-typeは24件すべてmainと一致した。本文サイズの違いは、`/ja` がビルドIDとヒーロー欄の記事の並び（ビルドごとに入れ替わる）、`/api/high-score` が呼び出しごとにランダムな内容になることによるもので、更新による差ではない。
+  - 存在しない動的ルート（`/ja/vod/<存在しないslug>` など）は、mainと同じくHTTP 404で、本文は `This page could not be found` だけ（28バイト、content-typeなし）。この文書冒頭の未解決の問題で、今回の更新では改善も悪化もしていない。`/ja/404` はカスタム404を表示する。
+- 実WPのデータでの確認と、本番Workersでの確認は未実施。マージ後の日次デプロイでは、既存の「本番の日本語トップが HTTP 200 を返すことを確認」ステップが `/ja` を検査する。
