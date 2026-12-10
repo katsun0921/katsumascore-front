@@ -363,3 +363,19 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - `packageManager` は自動更新で `npm@11.21.3` になっていたが、`engines.npm` が11.11.0のまま残り、`npm ci --engine-strict` が `EBADENGINE` で失敗した。24.24.0に同梱のnpmも11.21.3のため、`engines.npm` とlockfileのルート指定を11.21.3へそろえた。依存パッケージの解決バージョンは変更していない。
 - クラウドのLinux x64環境で公式バイナリをSHASUMS256で照合して取得し、Node.js 24.24.0 / npm 11.21.3で `npm ci --engine-strict`、型チェック、Lint（エラー0件、警告311件）、WPスキーマテスト5件、SSGテスト69件が成功した。
 - インストール時のnpm監査は10件（moderate 5・high 4・critical 1）を報告した。依存パッケージ由来でNode更新とは別件のため、今回は対応していない。本番ビルド、GitHub Actionsの実行、Cloudflareへのデプロイ、ローカルmacOS環境のNode更新は未実施。
+
+### 同日：開いている依存更新PRの取り込み（Storybook 11を含む）
+
+Node更新と同じブランチで、開いていた依存更新PRをまとめて取り込んだ。
+
+| PR | 内容 | 対応 |
+| --- | --- | --- |
+| #327 | パッケージ自動更新（minor/patch）。`@opennextjs/cloudflare` 1.20.19→1.20.20、`domutils` 4.1.1→4.1.2、`chromatic` 18.16.0→18.17.0、`lint-staged` 17.6.3→17.7.0、`playwright` 1.65.1→1.65.2、Storybook系 10.6.9→10.6.10 | 取り込んだ。Storybook系は下の11へ上げたため10.6.10は経由しない。`chromatic` は解決結果が18.18.1になった |
+| #324 / #325 / #326 | Storybook 10.6.9→11.0.2（major）。`@storybook/addon-vitest`・`@storybook/addon-docs`・`storybook` を1つずつ上げるPR | 1つずつでは他のStorybookパッケージのpeer（`storybook@^10.6.9`）と衝突し、CIの `npm ci` が `ERESOLVE` で失敗していた。`storybook`・`@storybook/addon-docs`・`@storybook/addon-links`・`@storybook/addon-vitest`・`@storybook/react-vite`・`eslint-plugin-storybook` をまとめて11.0.3へ上げて解消した |
+| #313 | TypeScript 6.0.3→7.0.2（major） | 見送り。最新の `typescript-eslint` 8.75.0でもpeerが `typescript >=4.8.4 <6.1.0` で、`npm ci` が `ERESOLVE` で失敗する。`typescript-eslint` がTypeScript 7に対応してから再検討する |
+
+- Storybook 11では、従来Storybookが個別に依存していた `@testing-library/*`・`@vitest/expect` 3系などが本体に同梱され、lockfileから外れた。既存のlockfileに残る10系の解決結果に引きずられて `npm install` が衝突したため、lockfileからStorybook系の項目を除いて再解決した。ストーリーは `@storybook/react-vite` からの型importだけで、設定ファイル（`.storybook/main.ts`・`vitest.config.ts`）の変更は不要だった。
+- Node.js 24.24.0 / npm 11.21.3で、CIのtestジョブと同じ手順（`npm ci`、Lint、Stylelint、型チェック、SSGテスト69件、WPスキーマテスト5件、`wp:gen-types` の差分なし、Storybookビルド）と、ESLint設定テストが成功した。`USE_WP_MOCK=true` のOpenNextビルドも成功し、詳細31件と `.open-next/worker.js` を生成した。
+- CIでは実行していないStorybookのストーリーテスト（`vitest --project storybook`）も、環境のChromiumを指定する一時設定で109ファイル・489件が成功した。
+- npm 11.21.3では、`@parcel/watcher`・`esbuild`・`workerd` のinstall scriptが `allowScripts` 未設定として警告される。今回の検証ではビルドに支障はなかった。
+- npm監査は9件（low 1・moderate 4・high 3・critical 1）。実WPを使うURL漏えい検査（e2e）、GitHub Actionsの実行、Cloudflareへのデプロイは未実施。
