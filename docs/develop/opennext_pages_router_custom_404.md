@@ -355,3 +355,11 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - 報告された応答は、workerd で `functions-config-manifest.json` の dynamic require が失敗する上流報告と一致する。本番 Worker の例外ログは未照合。[OpenNext Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)
 - 復旧用に Next.js と ESLint プラグインを 16.4.6 に固定し、Dependabot の 16.5 系更新を保留する。デプロイ直後に本番の `/ja` を GET し、短い再試行後も HTTP 200 が返らなければ GitHub Actions を失敗にする。
 - 緊急復旧では Cloudflare Workers の Deployments で直前の正常バージョンへ切り戻し、`/ja` の応答を確認する。切り戻し後も、修正前のコミットから定期デプロイが実行されると再発する。Next.js 16.5 系を再導入する際は対応版アダプターを使用し、`npm run preview` で `/ja` と SSG 記事を確認する。[OpenNext リリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)
+
+## 2026-12-10 Node.js 24.24.0へのセキュリティ更新
+
+- [2026-12-09のNode.jsセキュリティリリース](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)で24系の修正版24.24.0が公開された。従来の24.22.3にはhttp2・tls・crypto（High 4件を含む16件のCVE）の脆弱性が残るため、[24.24.0の公式リリース](https://nodejs.org/en/blog/release/v24.24.0)へ更新した。
+- `.node-version`、`package.json` の `engines.node`、lockfileのルートエンジン指定、READMEのローカルPATH例を24.24.0へ統一した。GitHub Actionsは既存の `node-version-file: package.json` を通じて同じ版を使用する。
+- `packageManager` は自動更新で `npm@11.21.3` になっていたが、`engines.npm` が11.11.0のまま残り、`npm ci --engine-strict` が `EBADENGINE` で失敗した。24.24.0に同梱のnpmも11.21.3のため、`engines.npm` とlockfileのルート指定を11.21.3へそろえた。依存パッケージの解決バージョンは変更していない。
+- クラウドのLinux x64環境で公式バイナリをSHASUMS256で照合して取得し、Node.js 24.24.0 / npm 11.21.3で `npm ci --engine-strict`、型チェック、Lint（エラー0件、警告311件）、WPスキーマテスト5件、SSGテスト69件が成功した。
+- インストール時のnpm監査は10件（moderate 5・high 4・critical 1）を報告した。依存パッケージ由来でNode更新とは別件のため、今回は対応していない。本番ビルド、GitHub Actionsの実行、Cloudflareへのデプロイ、ローカルmacOS環境のNode更新は未実施。
