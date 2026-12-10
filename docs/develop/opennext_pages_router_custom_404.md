@@ -355,3 +355,41 @@ Node 24.22.1 / npm 11.11.0でSSGテスト65件、WPスキーマテスト2件、L
 - 報告された応答は、workerd で `functions-config-manifest.json` の dynamic require が失敗する上流報告と一致する。本番 Worker の例外ログは未照合。[OpenNext Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)
 - 復旧用に Next.js と ESLint プラグインを 16.4.6 に固定し、Dependabot の 16.5 系更新を保留する。デプロイ直後に本番の `/ja` を GET し、短い再試行後も HTTP 200 が返らなければ GitHub Actions を失敗にする。
 - 緊急復旧では Cloudflare Workers の Deployments で直前の正常バージョンへ切り戻し、`/ja` の応答を確認する。切り戻し後も、修正前のコミットから定期デプロイが実行されると再発する。Next.js 16.5 系を再導入する際は対応版アダプターを使用し、`npm run preview` で `/ja` と SSG 記事を確認する。[OpenNext リリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)
+
+## 2026-12-10 Node.js 24.24.0へのセキュリティ更新
+
+- [2026-12-09のNode.jsセキュリティリリース](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)で24系の修正版24.24.0が公開された。従来の24.22.3にはhttp2・tls・crypto（High 4件を含む16件のCVE）の脆弱性が残るため、[24.24.0の公式リリース](https://nodejs.org/en/blog/release/v24.24.0)へ更新した。
+- `.node-version`、`package.json` の `engines.node`、lockfileのルートエンジン指定、READMEのローカルPATH例を24.24.0へ統一した。GitHub Actionsは既存の `node-version-file: package.json` を通じて同じ版を使用する。
+- `packageManager` は自動更新で `npm@11.21.3` になっていたが、`engines.npm` が11.11.0のまま残り、`npm ci --engine-strict` が `EBADENGINE` で失敗した。24.24.0に同梱のnpmも11.21.3のため、`engines.npm` とlockfileのルート指定を11.21.3へそろえた。依存パッケージの解決バージョンは変更していない。
+- クラウドのLinux x64環境で公式バイナリをSHASUMS256で照合して取得し、Node.js 24.24.0 / npm 11.21.3で `npm ci --engine-strict`、型チェック、Lint（エラー0件、警告311件）、WPスキーマテスト5件、SSGテスト69件が成功した。
+- インストール時のnpm監査は10件（moderate 5・high 4・critical 1）を報告した。依存パッケージ由来でNode更新とは別件のため、今回は対応していない。本番ビルド、GitHub Actionsの実行、Cloudflareへのデプロイ、ローカルmacOS環境のNode更新は未実施。
+
+### 同日：開いている依存更新PRの取り込み（Storybook 11を含む）
+
+Node更新と同じブランチで、開いていた依存更新PRをまとめて取り込んだ。
+
+| PR | 内容 | 対応 |
+| --- | --- | --- |
+| #327 | パッケージ自動更新（minor/patch）。`@opennextjs/cloudflare` 1.20.19→1.20.20、`domutils` 4.1.1→4.1.2、`chromatic` 18.16.0→18.17.0、`lint-staged` 17.6.3→17.7.0、`playwright` 1.65.1→1.65.2、Storybook系 10.6.9→10.6.10 | 取り込んだ。Storybook系は下の11へ上げたため10.6.10は経由しない。`chromatic` は解決結果が18.18.1になった |
+| #324 / #325 / #326 | Storybook 10.6.9→11.0.2（major）。`@storybook/addon-vitest`・`@storybook/addon-docs`・`storybook` を1つずつ上げるPR | 1つずつでは他のStorybookパッケージのpeer（`storybook@^10.6.9`）と衝突し、CIの `npm ci` が `ERESOLVE` で失敗していた。`storybook`・`@storybook/addon-docs`・`@storybook/addon-links`・`@storybook/addon-vitest`・`@storybook/react-vite`・`eslint-plugin-storybook` をまとめて11.0.3へ上げて解消した |
+| #313 | TypeScript 6.0.3→7.0.2（major） | 見送り。最新の `typescript-eslint` 8.75.0でもpeerが `typescript >=4.8.4 <6.1.0` で、`npm ci` が `ERESOLVE` で失敗する。`typescript-eslint` がTypeScript 7に対応してから再検討する |
+
+- Storybook 11では、従来Storybookが個別に依存していた `@testing-library/*`・`@vitest/expect` 3系などが本体に同梱され、lockfileから外れた。既存のlockfileに残る10系の解決結果に引きずられて `npm install` が衝突したため、lockfileからStorybook系の項目を除いて再解決した。ストーリーは `@storybook/react-vite` からの型importだけで、設定ファイル（`.storybook/main.ts`・`vitest.config.ts`）の変更は不要だった。
+- Node.js 24.24.0 / npm 11.21.3で、CIのtestジョブと同じ手順（`npm ci`、Lint、Stylelint、型チェック、SSGテスト69件、WPスキーマテスト5件、`wp:gen-types` の差分なし、Storybookビルド）と、ESLint設定テストが成功した。`USE_WP_MOCK=true` のOpenNextビルドも成功し、詳細31件と `.open-next/worker.js` を生成した。
+- CIでは実行していないStorybookのストーリーテスト（`vitest --project storybook`）も、環境のChromiumを指定する一時設定で109ファイル・489件が成功した。
+- npm 11.21.3では、`@parcel/watcher`・`esbuild`・`workerd` のinstall scriptが `allowScripts` 未設定として警告される。今回の検証ではビルドに支障はなかった。
+- npm監査は9件（low 1・moderate 4・high 3・critical 1）。実WPを使うURL漏えい検査（e2e）、GitHub Actionsの実行、Cloudflareへのデプロイは未実施。
+
+### 同日：`@opennextjs/cloudflare` 1.20.20でWorkerのHTTP 500が再発しないかの確認
+
+2026-12-07のHTTP 500（Next.js 16.5.0とOpenNext 1.20.19の組み合わせ）を受けて、今回の更新で同じ障害が起きないかを確かめた。
+
+- Next.jsは `16.4.6`、`@next/eslint-plugin-next` も `16.4.6` の固定のままで、今回のブランチでは変えていない。Dependabotの `ignore` でも16.5系は除外されている。
+- 原因の [OpenNext Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)（Next.js 16.5.0で `functions-config-manifest.json` の動的requireが失敗し、全リクエストがHTTP 500になる）は、PR #1533で修正されてクローズ済み。修正は今回取り込んだ1.20.20に含まれる（[OpenNextリリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)）。今回はNext.js 16.4.6のままなので、この修正には依存しない。
+- 1.20.20は `@opennextjs/aws` 4.2.2への更新と、Server Actionsの転送、skew protection、native addonを含むパッケージのビルドなどのパッチ修正。
+- ローカルのworkerd（`wrangler dev`、実行時も `USE_WP_MOCK=true`）で検証した。`USE_WP_MOCK=true` でOpenNextビルド後、`opennextjs-cloudflare populateCache local` で事前生成キャッシュ84件を投入してから起動した。
+- 同じ手順で `origin/main`（OpenNext 1.20.19）も起動し、24のURLで応答を比べた。
+  - ページ（`/ja`・`/en`・一覧・SSG記事・季節まとめ・VOD・検索・about）、sitemap、API（`hello`・`search`・`high-score`）はどちらもHTTP 200。`x-opennext: 1` 付きのHTTP 500は1件もなかった。
+  - HTTPステータスとcontent-typeは24件すべてmainと一致した。本文サイズの違いは、`/ja` がビルドIDとヒーロー欄の記事の並び（ビルドごとに入れ替わる）、`/api/high-score` が呼び出しごとにランダムな内容になることによるもので、更新による差ではない。
+  - 存在しない動的ルート（`/ja/vod/<存在しないslug>` など）は、mainと同じくHTTP 404で、本文は `This page could not be found` だけ（28バイト、content-typeなし）。この文書冒頭の未解決の問題で、今回の更新では改善も悪化もしていない。`/ja/404` はカスタム404を表示する。
+- 実WPのデータでの確認と、本番Workersでの確認は未実施。マージ後の日次デプロイでは、既存の「本番の日本語トップが HTTP 200 を返すことを確認」ステップが `/ja` を検査する。
