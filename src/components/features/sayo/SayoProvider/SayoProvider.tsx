@@ -56,6 +56,8 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   const [status, setStatus] = useState<SayoStatus | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);
   const [health, setHealth] = useState<boolean | null>(null);
+  // ai-chat が 503 disabled を返したか。返したら、画面を開き直すまで回数を数える操作をすべて止める
+  const [stopped, setStopped] = useState(false);
   // 参加済みか（GET /session）。null は確認前。確認が終わるまでサヨのUIは出さない
   const [joined, setJoined] = useState<boolean | null>(null);
   const [modal, setModal] = useState<SayoModalState | null>(null);
@@ -125,12 +127,19 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     setPendingAction(null);
   }, []);
 
-  const handleRequestError = useCallback((e: unknown): SayoFailureStatus => {
-    const failure = sayoFailureStatus(e);
+  const reportFailure = useCallback((failure: SayoFailureStatus) => {
     if (failure === 'session_expired') markSessionExpired();
     if (failure === 'limit_user') setRemaining(0);
-    return failure;
+    // サイト全体の上限は、受付終了と同じく LLM を使う操作だけ止める
+    if (failure === 'limit_global') setHealth(false);
+    if (failure === 'disabled') setStopped(true);
   }, [markSessionExpired]);
+
+  const handleRequestError = useCallback((e: unknown): SayoFailureStatus => {
+    const failure = sayoFailureStatus(e);
+    reportFailure(failure);
+    return failure;
+  }, [reportFailure]);
 
   const visible = locale === 'ja' && flagVisible && joined !== null;
 
@@ -138,10 +147,11 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     // 参加していない間は、要約・候補・詳しく知りたい・会話のすべてを止める（通信しない）
     if (joined === false) return 'notJoined';
     if (status?.paused) return 'paused';
+    if (stopped) return 'stopped';
     if (health === false) return 'closed';
     if (remaining <= 0) return 'limit';
     return null;
-  }, [joined, status, health, remaining]);
+  }, [joined, status, stopped, health, remaining]);
 
   const ensureHealth = useCallback(async () => {
     if (health !== null) return health;
@@ -174,23 +184,26 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     if (!joined) return;
     // 残り0回では、候補ボタンも新しく探さない（要約・候補も1日の利用回数に数えるため）
     if (remaining <= 0) { update({ failure: 'limit' }); return; }
+    // 停止中（503 disabled を受け取ったあと）は、候補ボタンでも送らない
+    if (stopped) { update({ failure: 'stopped' }); return; }
     if (search.kind === 'free' && !(await ensureHealth())) { update({ failure: 'closed' }); return; }
     try {
       const result = search.kind === 'chip'
         ? await client.searchByMood({ label: search.query }, search.category)
-        : await client.searchFree(search.query, search.category);
+        : await client.searchFree(search.query);
       if (result.remaining !== undefined) setRemaining(result.remaining);
       update({ result });
     } catch (e) {
       update({ failure: SEARCH_FAILURE[handleRequestError(e)] ?? 'error' });
     }
-  }, [client, ensureHealth, handleRequestError, joined, remaining]);
+  }, [client, ensureHealth, handleRequestError, joined, remaining, stopped]);
 
   const openSearch = useCallback((query: string, kind: 'chip' | 'free', el?: HTMLElement | null) => {
     if (!joined) return;
     if (el !== undefined) trigger.current = el;
     withConsent(() => {
-      const search: SayoSearchState = { query, kind, category, result: null };
+      // 自由入力はすべての記事から探すので、カテゴリを付けない（見出しの「〜の記事から」と検索範囲を揃える）
+      const search: SayoSearchState = { query, kind, category: kind === 'chip' ? category : undefined, result: null };
       setNovel(null);
       setModal({ kind: 'search', search });
       void runSearch(search);
@@ -203,6 +216,10 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
       const ids = m.search.result.articles.map((a) => a.id);
       return { kind: 'summary', ids, index: Math.max(0, ids.indexOf(id)), search: m.search };
     });
+  }, []);
+
+  const revealSearch = useCallback(() => {
+    setModal((m) => (m && m.kind === 'search' ? { kind: 'search', search: { ...m.search, revealed: true } } : m));
   }, []);
 
   const backToSearch = useCallback(() => {
@@ -278,9 +295,9 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [visible, joined, initial, openSearch]);
 
   const value = useMemo<SayoContextValue>(() => ({
-    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, ensureHealth,
-    modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
+    modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
+  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   return (
     <SayoContext.Provider value={value}>

@@ -72,7 +72,7 @@ const failedMessage = (status: SayoFailureStatus): SayoMessageResult =>
 /** 会話の結果を、探した結果に直す。失敗なら SayoChatError を投げる */
 const toSearchResult = (source: SayoSearchResult['source'], r: SayoMessageResult): SayoSearchResult => {
   if (!isAnswer(r.status)) throw new SayoChatError(r.status);
-  return { source, reply: r.reply, articles: r.articles, remaining: r.remaining };
+  return { source, reply: r.reply, articles: r.articles, spoiler: r.spoiler, remaining: r.remaining };
 };
 
 /**
@@ -180,7 +180,7 @@ export const createSayoChatClient = (deps: SayoChatDeps = {}): SayoClient => {
       const r = toMessageResult(parse(messageResponseSchema, body));
       return isAnswer(r.status) ? toSearchResult('tags', r) : new SayoChatError(r.status);
     }),
-    // カテゴリの絞り込みは /message に無いため送らない（フロント仕様§8の4。任意）
+    // /message にカテゴリの絞り込みは無い。すべての記事から探すことを、画面にもそのまま示す（フロント仕様§8の4）
     searchFree: async (query) => toSearchResult('llm', await sendMessage({ message: query })),
     sendMessage,
   };

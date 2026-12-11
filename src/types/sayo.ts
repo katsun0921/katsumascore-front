@@ -52,6 +52,8 @@ export type SayoSearchResult = {
   source: 'tags' | 'llm';
   reply: string;
   articles: SayoArticle[];
+  /** true なら結末に触れる返事。利用者が「表示する」を押すまで reply を伏せる（自由入力は /message の spoiler） */
+  spoiler: boolean;
   remaining?: number;
 };
 
@@ -98,7 +100,8 @@ export type SayoClient = {
   /** 失敗時は SayoChatError（libs/sayoChatError）を投げる。searchByMood・searchFree も同じ */
   getSummary: (articleId: number) => Promise<SayoSummary>;
   searchByMood: (chip: SayoMoodChip, category?: string) => Promise<SayoSearchResult>;
-  searchFree: (query: string, category?: string) => Promise<SayoSearchResult>;
+  /** すべての記事から探す。ai-chat の /message にカテゴリの絞り込みが無いため、カテゴリは受け取らない */
+  searchFree: (query: string) => Promise<SayoSearchResult>;
   /** 失敗も status で返す（投げない） */
   sendMessage: (req: { message: string; articleId?: number }) => Promise<SayoMessageResult>;
 };

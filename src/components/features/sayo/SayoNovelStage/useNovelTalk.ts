@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { blocksCountedActions } from '@/components/features/sayo/useSayo';
 import type { SayoContextValue, SayoNovelState } from '@/components/features/sayo/useSayo';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoArticle, SayoExpression, SayoMessageResult, SayoMessageStatus } from '@/types/sayo';
+import type { SayoArticle, SayoExpression, SayoMessageResult, SayoMessageStatus, SayoSearchResult } from '@/types/sayo';
 
 export type NovelChoice = {
   label: string;
@@ -53,18 +54,21 @@ const SYSTEM_BY_STATUS: Partial<Record<SayoMessageStatus, NovelSystem>> = {
   too_long: 'tooLong',
 };
 
+/** 画面全体の案内（上限・停止中・受付終了）が別に出るので、システムの表示を出さない失敗 */
+const NOTICE_FAILURES: readonly SayoFailureStatus[] = ['limit_user', 'limit_global', 'disabled'];
+
 /**
- * 取得の失敗を、システムの表示に直す。残り0は上限の案内が別に出るので表示しない
+ * 取得の失敗を、システムの表示に直す。上限・停止中は SayoPausedNotice が案内するので表示しない
  * @param status 失敗の種類
  */
-const systemOfFailure = (status: SayoFailureStatus): NovelSystem => (status === 'limit_user' ? null : SYSTEM_BY_STATUS[status] ?? 'error');
+const systemOfFailure = (status: SayoFailureStatus): NovelSystem => (NOTICE_FAILURES.includes(status) ? null : SYSTEM_BY_STATUS[status] ?? 'error');
 
 /**
  * ノベル画面の会話の状態と操作。作品の話は承認済み要約から始め、質問は /message（LLM）へ。
  * 探した結果の話は棚に作品を並べ、候補ボタンで探し直せる（LLMなし）。
  */
 export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, texts: NovelTexts): NovelTalk => {
-  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired, handleRequestError } = sayo;
+  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired, handleRequestError, reportFailure } = sayo;
   const [speaker, setSpeaker] = useState<'sayo' | 'user'>('sayo');
   const [text, setText] = useState('');
   const [thinking, setThinking] = useState(true);
@@ -89,6 +93,25 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
     setSpeaker('sayo'); setThinking(false); setExpression(expr); setText(line);
     setLog((l) => [...l, { who: 'sayo', text: line }]);
   }, []);
+
+  /** 結末に触れる返事を伏せて出す。履歴にも本文を出さず、「表示する」（reveal）でこの行だけ開示する */
+  const sayoSaysSpoiler = useCallback((line: string, expr: SayoExpression) => {
+    shownRef.current += 1;
+    setSpeaker('sayo'); setThinking(false); setSpoiler(true); setSpoilerText(line); setExpression(expr); setText('');
+    logSeq.current += 1;
+    const id = logSeq.current;
+    setSpoilerLogId(id);
+    setLog((l) => [...l, { who: 'sayo', text: line, hidden: true, id }]);
+  }, []);
+
+  /** 探した結果を出す。結末に触れる結果（モーダルで開いていないもの）は伏せる */
+  const saySearch = useCallback((result: SayoSearchResult, revealed: boolean) => {
+    const line = texts.openSearch(result.reply);
+    if (result.spoiler && !revealed) { sayoSaysSpoiler(line, 'secret'); return; }
+    sayoSays(line, result.articles.length ? 'recommend' : 'sorry');
+    // texts は描画ごとに作られるため依存に入れない
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sayoSays, sayoSaysSpoiler]);
 
   const postId = novel.kind === 'post' ? novel.id : null;
   // 同じ作品に戻っても古い返事を捨てられるよう、作品が変わるたびに世代（epoch）を進めて比べる
@@ -149,11 +172,11 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   // 探した結果の話：結果を棚に並べる
   useEffect(() => {
     if (novel.kind !== 'search' || !novel.search.result) return undefined;
-    const { query, result } = novel.search;
+    const { query, result, revealed } = novel.search;
     const id = setTimeout(() => {
       setTitle(query);
       setShelf(result.articles);
-      sayoSays(texts.openSearch(result.reply), result.articles.length ? 'recommend' : 'sorry');
+      saySearch(result, revealed === true);
     }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,19 +195,13 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
 
   const applyMessage = (r: SayoMessageResult, current: SayoArticle | undefined) => {
     if (r.remaining !== undefined) setRemaining(r.remaining);
+    // 停止中・全体の上限は、画面全体の状態にする（案内を出し、入力と選択肢を止める）
+    if (r.status === 'disabled' || r.status === 'limit_global') reportFailure(r.status);
     const sys = SYSTEM_BY_STATUS[r.status];
     if (sys) { setThinking(false); setExpression('sorry'); setSystem(sys); return; }
     if (r.status.startsWith('limit') || r.status === 'disabled') { setThinking(false); setExpression('sorry'); setText(''); return; }
     setShelf([...(current ? [current] : []), ...r.articles]);
-    if (r.spoiler) {
-      setThinking(false); setSpoiler(true); setSpoilerText(r.reply); setExpression(r.expression); setText('');
-      // 履歴にも本文を出さない。「表示する」を押したとき（reveal）に、この返事の行だけ開示する
-      logSeq.current += 1;
-      const id = logSeq.current;
-      setSpoilerLogId(id);
-      setLog((l) => [...l, { who: 'sayo', text: r.reply, hidden: true, id }]);
-      return;
-    }
+    if (r.spoiler) { sayoSaysSpoiler(r.reply, r.expression); return; }
     // 表情はサーバーが決める（画面では推測しない）。待ちの thinking だけ画面で決める
     sayoSays(r.reply, r.expression);
   };
@@ -198,7 +215,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       if (r.remaining !== undefined) setRemaining(r.remaining);
       if (stale()) return;
       setSearchQuery(choice.message); setTitle(choice.message); setShelf(r.articles);
-      sayoSays(texts.openSearch(r.reply), r.articles.length ? 'recommend' : 'sorry');
+      saySearch(r, false);
       return;
     }
     const open = await ensureHealth();
@@ -209,11 +226,11 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
     // 受付の確認を待つあいだに残り0回になることがあるので、送る直前にもう一度確かめる
     if (remainingRef.current <= 0) { restore(); return; }
     if (postId === null) {
-      const r = await client.searchFree(choice.message, category);
+      const r = await client.searchFree(choice.message);
       if (r.remaining !== undefined) setRemaining(r.remaining);
       if (stale()) return;
       setShelf(r.articles);
-      sayoSays(texts.openSearch(r.reply), r.articles.length ? 'recommend' : 'sorry');
+      saySearch(r, false);
       return;
     }
     const r = await client.sendMessage({ message: choice.message, articleId: postId });
@@ -228,7 +245,9 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   const send = async (choice: NovelChoice) => {
     // 残り0回では、候補ボタンも含めて新しく取得しない。表示中の返答を消さないよう、何も変えずに戻る
     // 要約や返事を待っている間（thinking）も受け付けない。要約が届く前に質問を送ると、あとで表示が食い違う
-    if (busy || thinking || remainingRef.current <= 0 || sayo.block === 'notJoined') return;
+    if (busy || thinking || remainingRef.current <= 0 || blocksCountedActions(sayo.block)) return;
+    // 停止・受付終了の間は、LLM を使う質問を送らない（候補ボタンは送れる）
+    if (choice.kind === 'llm' && sayo.block !== null) return;
     // 返事を待つあいだに作品が切り替わったら（A→B→A と戻った場合も）、その返事で画面を上書きしない。回数だけ反映する
     const startEpoch = epochRef.current;
     const stale = () => epochRef.current !== startEpoch;
@@ -256,7 +275,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       // 切り替え前の作品の失敗は、いまの作品に出さない
       if (!stale()) {
         setThinking(false); setExpression('sorry'); setSystem(systemOfFailure(status));
-        if (status === 'limit_user') setText('');
+        if (NOTICE_FAILURES.includes(status)) setText('');
       }
     } finally {
       // 切り替え後は busy を別の送信が持っているので触らない

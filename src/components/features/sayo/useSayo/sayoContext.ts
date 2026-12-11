@@ -7,8 +7,11 @@ export type SayoSearchState = {
   query: string;
   /** chip＝候補ボタン（気分タグ・LLMなし）／free＝自由入力（LLM） */
   kind: 'chip' | 'free';
+  /** 絞り込んだカテゴリ。候補ボタンだけ。自由入力はすべての記事から探すので付けない */
   category?: string;
   result: SayoSearchResult | null;
+  /** 結末に触れる結果（result.spoiler）を、利用者が「表示する」で開いたか */
+  revealed?: boolean;
   /** closed＝ai-chat が受付終了（LLMを使う操作だけ）／stopped＝停止中（要約・候補も）／limit＝残り0回／error＝取得に失敗 */
   failure?: 'closed' | 'stopped' | 'limit' | 'error';
 };
@@ -25,15 +28,16 @@ export type SayoNovelState =
 
 /**
  * 操作を止めている理由。null なら送ってよい。
- * paused・closed は LLM を使う操作だけ止める。limit・notJoined は回数を数える操作すべて（要約・候補・詳しく知りたい・会話）を止める
+ * paused・closed は LLM を使う操作だけ止める。limit・notJoined・stopped は回数を数える操作すべて（要約・候補・詳しく知りたい・会話）を止める。
+ * stopped は ai-chat が 503 disabled を返したとき。closed は health が受付終了、または 429 limit_global を返したとき
  */
-export type SayoBlockReason = 'paused' | 'limit' | 'closed' | 'notJoined' | null;
+export type SayoBlockReason = 'paused' | 'limit' | 'closed' | 'stopped' | 'notJoined' | null;
 
 /**
  * 要約・候補・「詳しく知りたい」を含む、回数を数える操作すべてを止める理由か
  * @param block 止めている理由
  */
-export const blocksCountedActions = (block: SayoBlockReason): boolean => block === 'limit' || block === 'notJoined';
+export const blocksCountedActions = (block: SayoBlockReason): boolean => block === 'limit' || block === 'notJoined' || block === 'stopped';
 
 /**
  * 取得済みの要約の入れ物。モーダルとノベル画面で同じ要約を使い回し、二重に取得して利用回数を余分に減らさないための仕組み。
@@ -67,6 +71,10 @@ export type SayoContextValue = {
   markSessionExpired: () => void;
   /** 要約・候補・自由入力の取得の失敗を状態に反映し（期限切れ・残り0）、失敗の種類を返す */
   handleRequestError: (e: unknown) => SayoFailureStatus;
+  /** 失敗の種類を状態に反映する（期限切れ・残り0・停止中・全体の上限）。会話の status で失敗が分かったときに呼ぶ */
+  reportFailure: (status: SayoFailureStatus) => void;
+  /** 探した結果のネタバレを開く */
+  revealSearch: () => void;
   /** ai-chat の受付状況を確かめる（LLMを使う直前に呼ぶ）。受付中なら true */
   ensureHealth: () => Promise<boolean>;
   modal: SayoModalState | null;

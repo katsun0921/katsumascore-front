@@ -24,7 +24,7 @@
 | 置くページ | TOP（`HomeTemplate`）と、カテゴリのリストページ（`ListTemplate`。例：映画） |
 | 置かないページ | 記事詳細・固定ページ・検索・VOD・人物など、上記以外のすべて |
 | 言語 | 初期は `ja` のみ（ai-chat の索引が `ja` の記事だけのため）。`/en` では出さない |
-| 探す範囲 | TOPはすべての記事、リストはそのカテゴリの記事だけ |
+| 探す範囲 | TOPはすべての記事。リストの候補ボタンはそのカテゴリの記事だけ、自由入力はすべての記事（`/message` にカテゴリの絞り込みが無いため。§8の4）。画面の見出し・案内も、この範囲に合わせて書き分ける |
 
 ---
 
@@ -138,11 +138,11 @@ TOP／リスト（ISR）
 | `ok` | 返事と作品（棚） |
 | `no_match` | サヨの定型文で謝り、別の言い方を促す。表情 `sorry` |
 | `too_long` | 送る前に止める（200字・文字数表示） |
-| `limit_user` / `limit_global` | 入力を止め、案内を出す（§4） |
+| `limit_user` / `limit_global` | 入力を止め、案内を出す（§4）。`limit_global` は受付終了と同じく、LLMを使う操作だけ止める |
 | `session_expired` | 参加URLの開き直しを案内し、操作を無効にする（自動の再送はしない） |
-| `disabled` | §4 の 6. と同じ |
+| `disabled` | §4 の 6. と同じ。受け取ったら、画面を開き直すまで要約・候補・会話のすべてを止める |
 | `error` | 「返事を受け取れませんでした」と「もう一度送る」 |
-| `spoiler: true` | 「ネタバレあり」＋「表示する」 |
+| `spoiler: true` | 「ネタバレあり」＋「表示する」。ノベル画面の会話だけでなく、自由入力の結果（モーダル・ノベル画面）も同じく伏せる |
 
 失敗はサヨのせりふではなく、システムの表示として出す。
 
@@ -234,6 +234,7 @@ type SayoClient = {
 - `getSummary`・`searchByMood`・`searchFree` の失敗は、`status` を持つ `SayoChatError`（`src/libs/sayoChatError.ts`）を投げる。`sendMessage` は失敗も `status` で返す。
 - `error`・`disabled`・`session_expired`・`invalid_avatar` の応答の `remaining` は使わない。ai-chat は、実際の残りと関係なく `0` を返すことがあるため。
 - 記事と画像のURLは `https://katsumascore.blog` のものだけを使い、パスに直す。
+- `searchFree` はカテゴリを受け取らない（すべての記事から探す）。結果は `/message` の `spoiler` を引き継ぐ。
 
 ### 7.5 画像
 
@@ -250,7 +251,7 @@ type SayoClient = {
 | 1 | `POST /api/chat/articles/{id}/summary`（承認済み要約と記事カード） | 要約モーダル・ノベル画面の最初 | 必須 |
 | 2 | 気分タグ・カテゴリで記事を返すAPI（元は `facets.json` の `moodTags`） | 候補ボタン | 必須 |
 | 3 | `MessageRequest` に `articleId` | ノベル画面（作品）で作品を確実に指定 | 必須 |
-| 4 | `/message` のカテゴリ絞り込み | リストの自由入力 | 任意 |
+| 4 | `/message` のカテゴリ絞り込み | リストの自由入力 | 任意（無い間、リストの自由入力はすべての記事から探し、画面にもそう書く） |
 | 5 | `GET /api/chat/session`（参加確認） | 入口の表示 | 必須 |
 
 1・2・5 は、ai-chat の `main` にまだ実装もスキーマも無い（2026-12-12確認）。フロントは次のとおり仮定している。ai-chat のスキーマが決まったら `src/libs/api/sayoChat.ts`・`sayoChat.schema.ts` を合わせる（形が違えば `error` の表示になる）。

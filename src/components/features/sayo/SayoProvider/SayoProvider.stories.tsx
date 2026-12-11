@@ -142,6 +142,50 @@ export const SearchDisabled: Story = {
     await waitFor(() => expect(modal.getByText(/席を外しています/)).toBeInTheDocument());
     await expect(modal.queryByText(/このまま使えます/)).not.toBeInTheDocument();
     await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+    // 停止中と分かったら、ほかの気分でも探し直さない
+    for (const name of ['泣ける作品', '少しずつ観たい', 'ワクワクしたい']) await expect(modal.getByRole('button', { name })).toBeDisabled();
+  },
+};
+
+/** 会話で停止中（disabled）と分かったら、停止中の案内を出し、入力欄と選択肢を止める */
+export const NovelDisabled: Story = {
+  args: { options: { forceMessageStatus: 'disabled', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /霧の灯台守.*要約/ }));
+    await userEvent.click(await canvas.findByRole('button', { name: /詳しく知りたい/ }));
+    const novel = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(novel.queryByText(/少し考えています/)).not.toBeInTheDocument());
+    await userEvent.click(await novel.findByRole('button', { name: '見どころをもう少し' }));
+    await expect(await novel.findByText(/席を外しています/)).toBeInTheDocument();
+    await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
+    await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
+    await expect(novel.queryByRole('alert')).not.toBeInTheDocument();
+  },
+};
+
+/** 自由入力で結末に触れる返事が来たら、「表示する」を押すまで本文を伏せる */
+export const SearchFreeSpoiler: Story = {
+  args: { options: { delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const input = await canvas.findByRole('textbox', { name: 'サヨに探してほしい作品' });
+    await userEvent.type(input, '結末を教えて{Enter}');
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/結末に触れる返事です/)).toBeInTheDocument();
+    await expect(modal.queryByText(/灯台に残る道/)).not.toBeInTheDocument();
+    await userEvent.click(modal.getByRole('button', { name: '表示する' }));
+    await expect(await modal.findByText(/灯台に残る道/)).toBeInTheDocument();
+  },
+};
+
+/** リスト：候補ボタンはカテゴリの記事から、自由入力はすべての記事から探すと書き分ける。結果の見出しも「すべての記事から」 */
+export const ListFreeScope: Story = {
+  args: { view: 'list', options: { delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/自由入力はすべての記事から探します/)).toBeInTheDocument();
+    const input = canvas.getByRole('textbox', { name: 'サヨに探してほしい作品' });
+    await userEvent.type(input, 'アニメ{Enter}');
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/すべての記事から/)).toBeInTheDocument();
   },
 };
 

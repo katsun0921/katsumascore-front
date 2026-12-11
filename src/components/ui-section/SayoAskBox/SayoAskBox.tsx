@@ -25,7 +25,8 @@ export type SayoAskBoxProps = {
 /** 「何を観ようか迷ったら」の入口。入力は非制御で、送信時に値を取り出して渡す */
 export const SayoAskBox = ({ chips, category, onChip, onSubmit, notice, disabled = false, inputId = 'sayo-ask', className }: SayoAskBoxProps) => {
   const locale = useLocale();
-  const title = category ? `${category}${t(messages, ['title', 'scoped'], locale)}` : t(messages, ['title', 'all'], locale);
+  // 自由入力はカテゴリで絞れないため、見出しで「〜の中から」と範囲を約束しない。範囲は下の案内で書き分ける
+  const title = t(messages, ['title'], locale);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,7 +60,11 @@ export const SayoAskBox = ({ chips, category, onChip, onSubmit, notice, disabled
           </form>
         )}
         {notice}
-        <p className='sayoAskBox__hint'>{t(messages, ['hint'], locale)}</p>
+        <p className='sayoAskBox__hint'>
+          {/* 自由入力はカテゴリで絞れない（ai-chat の /message に絞り込みが無い）。カテゴリのページでは、範囲の違いをはっきり書く */}
+          {category && `${t(messages, ['scope', 'before'], locale)}${category}${t(messages, ['scope', 'after'], locale)}`}
+          {t(messages, ['hint'], locale)}
+        </p>
       </div>
     </section>
   );

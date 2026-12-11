@@ -174,6 +174,13 @@ test('自由入力：/message の結果を返し、失敗は status つきで投
   await rejectsWith(client.searchFree('あ'.repeat(201)), 'too_long');
 });
 
+test('自由入力：結末に触れる返事の spoiler を落とさない。カテゴリは送らない（すべての記事から探す）', async () => {
+  const { client, calls } = setup({ body: message({ spoiler: true, expression: 'secret' }) }, { body: message() });
+  assert.equal((await client.searchFree('結末は？')).spoiler, true);
+  assert.equal((await client.searchFree('質問')).spoiler, false);
+  assert.deepEqual(Object.keys(calls[0].body).sort(), ['avatarId', 'message']);
+});
+
 test('失敗の種類：SayoChatError 以外は error。メッセージに入力を含めない', () => {
   assert.equal(sayoFailureStatus(new Error('x')), 'error');
   assert.equal(sayoFailureStatus(new SayoChatError('disabled')), 'disabled');

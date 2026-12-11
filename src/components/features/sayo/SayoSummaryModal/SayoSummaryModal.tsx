@@ -8,7 +8,7 @@ import { SayoDeepButton } from '@/components/ui-parts/SayoDeepButton';
 import { SayoSummary } from '@/components/ui-section/SayoSummary';
 import { SayoSearchResults } from '@/components/ui-section/SayoSearchResults';
 import { SayoPausedNotice } from '@/components/ui-section/SayoPausedNotice';
-import { useSayo } from '@/components/features/sayo/useSayo';
+import { blocksCountedActions, useSayo } from '@/components/features/sayo/useSayo';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { trapFocus } from '@/libs/focusTrap';
@@ -53,8 +53,13 @@ export const SayoSummaryModal = () => {
 
   if (!modal) return null;
   const search = modal.kind === 'search' ? modal.search : null;
-  const scopeLabel = sayo.category ? `${sayo.category}${t(messages, ['searchHead', 'scoped'], locale)}` : t(messages, ['searchHead', 'all'], locale);
+  // 実際に絞り込んだ範囲を出す。自由入力はカテゴリのページでも、すべての記事から探す
+  const scopeLabel = search?.category ? `${search.category}${t(messages, ['searchHead', 'scoped'], locale)}` : t(messages, ['searchHead', 'all'], locale);
   const article = summary?.article;
+  // 結末に触れる結果は、「表示する」を押すまで本文を伏せる
+  const spoilerHidden = search?.result?.spoiler === true && !search.revealed;
+  // 停止中・残り0・未参加では、ほかの気分でも探さない（回数を数える操作のため）
+  const chipsDisabled = blocksCountedActions(sayo.block);
 
   const header = search ? (
     <>
@@ -94,7 +99,14 @@ export const SayoSummaryModal = () => {
       {!search.failure && !search.result && <SayoBubble><Typing /></SayoBubble>}
       {search.result && (
         <>
-          <SayoBubble>{search.result.reply}</SayoBubble>
+          <SayoBubble>
+            {spoilerHidden ? (
+              <>
+                {t(messages, ['spoiler', 'hidden'], locale)}
+                <button type='button' className='sayoSummaryModal__reveal' onClick={sayo.revealSearch}>{t(messages, ['spoiler', 'reveal'], locale)}</button>
+              </>
+            ) : search.result.reply}
+          </SayoBubble>
           {search.result.articles.length > 0 && (
             <>
               <SayoSearchResults articles={search.result.articles} source={search.result.source} onSummary={sayo.showSummaryInSearch} />
@@ -107,7 +119,7 @@ export const SayoSummaryModal = () => {
         <p>{t(messages, ['others'], locale)}</p>
         <div className='sayoSummaryModal__chips'>
           {sayo.chips.filter((c) => c !== search.query).map((c) => (
-            <button key={c} type='button' onClick={() => sayo.openSearch(c, 'chip')}>{c}</button>
+            <button key={c} type='button' disabled={chipsDisabled} onClick={() => sayo.openSearch(c, 'chip')}>{c}</button>
           ))}
         </div>
       </div>
