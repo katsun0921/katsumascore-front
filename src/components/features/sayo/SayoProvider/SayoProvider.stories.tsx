@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { SayoStoryFrame } from '@/components/features/sayo/mocks/SayoStoryFrame';
 import { SAYO_CONSENT_KEY, resetSayoConsentMemory, saveSayoConsent } from '@/libs/sayoConsent';
-import { expect, userEvent } from 'storybook/test';
 
 /** 利用規約に同意済みにしてから描く（同意画面を挟まずに通しで確かめる） */
 const agreed = async () => { saveSayoConsent(); return {}; };
@@ -35,6 +35,21 @@ export const Top: Story = {};
 /** はじめて使う人（<details> のパターン）：カードの「要約」や候補ボタンを押すと、先に利用規約の同意画面が出る。同意すると続きが開き、次からは出ない */
 export const FirstUse: Story = { loaders: [firstUse] };
 
+/** 参加済みでも、同意してから候補を探す */
+export const ConsentBeforeSearch: Story = {
+  ...FirstUse,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '怖すぎないホラー' }));
+    const consent = within(await canvas.findByRole('dialog', { name: 'サヨを使う前に' }));
+    const agree = consent.getByRole('button', { name: '同意して始める' });
+    await expect(agree).toBeDisabled();
+    await expect(canvas.getAllByRole('dialog')).toHaveLength(1);
+    await userEvent.click(consent.getByRole('checkbox'));
+    await userEvent.click(agree);
+    await expect(await canvas.findByRole('dialog', { name: '「怖すぎないホラー」' })).toBeInTheDocument();
+  },
+};
+
 /** はじめて使う人（<dialog> のパターン）：規約を折りたたまず、ブラウザの <dialog> で出す */
 export const FirstUseDialog: Story = { args: { consent: 'dialog' }, loaders: [firstUse] };
 
@@ -56,6 +71,42 @@ export const List: Story = { args: { view: 'list' } };
 /** WordPress の停止フラグ ON：候補ボタン・要約は使え、自由入力の代わりに案内 */
 export const Paused: Story = {
   args: { options: { status: { paused: true, message: '今月の会話の上限に達したため、サヨはお休み中です。12月1日から再開します。', resumeAt: '2026-12-01T00:00:00+09:00' } } },
+};
+
+/** 参加していない：入口の候補ボタンとカードの「要約」が無効。案内文を出し、通信しない */
+export const NotJoined: Story = { args: { options: { joined: false } } };
+
+/** 未参加・未同意では、同意画面より先に参加を案内する */
+export const NotJoinedFirstUse: Story = {
+  ...NotJoined,
+  loaders: [firstUse],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/参加URLを開いて/)).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: /霧の灯台守.*要約/ })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '怖すぎないホラー' })).toBeDisabled();
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+  },
+};
+
+/** 参加確認に失敗：参加していない扱いで同じ表示 */
+export const SessionError: Story = { args: { options: { sessionFails: true } } };
+
+/** 会話中にセッションが切れたら、参加URLを案内し、次の取得を止める */
+export const SessionExpired: Story = {
+  args: { options: { forceMessageStatus: 'session_expired' } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    await userEvent.click(await canvas.findByRole('button', { name: /詳しく知りたい/ }));
+    const novel = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(novel.queryByText(/少し考えています/)).not.toBeInTheDocument());
+    const choice = await novel.findByRole('button', { name: '見どころをもう少し' });
+    await userEvent.click(choice);
+    await expect(await novel.findByRole('alert')).toHaveTextContent('参加URLをもう一度開いて');
+    await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
+    await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
+    await expect(summary).toBeDisabled();
+  },
 };
 
 /** 今日の回数を使い切った */
