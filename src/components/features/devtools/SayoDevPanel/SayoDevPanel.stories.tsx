@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { devToolsStore } from '@/libs/devtools';
-import { SAYO_DEV_KEYS } from '@/components/features/sayo/mocks/sayoMockScenarios';
+import { SAYO_API_MODE_ENABLED, SAYO_DEV_KEYS } from '@/components/features/sayo/mocks/sayoMockScenarios';
 import { SayoDevPanel } from './SayoDevPanel';
 
 /**
@@ -28,7 +29,12 @@ export const Default: Story = {
   loaders: [() => { devToolsStore.reset(Object.values(SAYO_DEV_KEYS)); }],
 };
 
-/** API疎通確認を保存済みの状態：赤い表示で「実際に送る・料金がかかる」と伝える。localhost では届かない旨の警告も出る */
+/** APIが保存済みでも、利用できるデータ源を表示する */
 export const ApiSelected: Story = {
   loaders: [() => { devToolsStore.set(SAYO_DEV_KEYS.dataSource, 'api'); }],
+  play: async ({ canvas }) => {
+    const status = canvas.getByRole('status');
+    const source = SAYO_API_MODE_ENABLED ? 'API疎通確認' : 'UI確認';
+    await expect(status).toHaveTextContent(new RegExp(`^現在：${source}`));
+  },
 };

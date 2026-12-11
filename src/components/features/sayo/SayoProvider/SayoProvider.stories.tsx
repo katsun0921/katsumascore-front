@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { SayoStoryFrame } from '@/components/features/sayo/mocks/SayoStoryFrame';
 
 /**
@@ -31,6 +32,24 @@ export const NotJoined: Story = { args: { options: { joined: false } } };
 
 /** 参加確認に失敗：参加していない扱いで同じ表示 */
 export const SessionError: Story = { args: { options: { sessionFails: true } } };
+
+/** 会話中にセッションが切れたら、参加URLを案内し、次の取得を止める */
+export const SessionExpired: Story = {
+  args: { options: { forceMessageStatus: 'session_expired' } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    await userEvent.click(await canvas.findByRole('button', { name: /詳しく知りたい/ }));
+    const novel = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(novel.queryByText(/少し考えています/)).not.toBeInTheDocument());
+    const choice = await novel.findByRole('button', { name: '見どころをもう少し' });
+    await userEvent.click(choice);
+    await expect(await novel.findByRole('alert')).toHaveTextContent('参加URLをもう一度開いて');
+    await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
+    await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
+    await expect(summary).toBeDisabled();
+  },
+};
 
 /** 今日の回数を使い切った */
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };

@@ -4,7 +4,7 @@ import { DevToolsChoice } from '@/components/features/devtools/DevToolsChoice';
 import type { DevToolsChoiceOption } from '@/components/features/devtools/DevToolsChoice';
 import {
   SAYO_API_MODE_ENABLED,
-  SAYO_DATA_SOURCES,
+  SAYO_AVAILABLE_DATA_SOURCES,
   SAYO_DEV_KEYS,
   SAYO_MOCK_SCENARIOS,
   SAYO_MOCK_SCENARIO_IDS,
@@ -23,7 +23,7 @@ const isLocalHost = (): boolean => typeof window !== 'undefined' && ['localhost'
  */
 export const SayoDevPanel = () => {
   const locale = useLocale();
-  const [source, setSource] = useDevChoice<SayoDataSource>(SAYO_DEV_KEYS.dataSource, SAYO_DATA_SOURCES, 'mock');
+  const [source, setSource] = useDevChoice<SayoDataSource>(SAYO_DEV_KEYS.dataSource, SAYO_AVAILABLE_DATA_SOURCES, 'mock');
   const [scenario, setScenario] = useDevChoice<SayoMockScenarioId>(SAYO_DEV_KEYS.scenario, SAYO_MOCK_SCENARIO_IDS, 'normal');
 
   const sourceOptions: DevToolsChoiceOption<SayoDataSource>[] = [

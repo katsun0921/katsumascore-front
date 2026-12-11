@@ -99,7 +99,7 @@ export const SayoNovelStage = () => {
 
       <div className='sayoNovelStage__bottom'>
         <div className='sayoNovelStage__inner'>
-          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 ? sayo.talkAbout : undefined} />
+          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 && !blocksCountedActions(sayo.block) ? sayo.talkAbout : undefined} />
           <SayoNovelWindow
             speaker={talk.speaker}
             spoiler={talk.spoiler}
@@ -114,7 +114,7 @@ export const SayoNovelStage = () => {
               {talk.system === 'error' && <button type='button' onClick={talk.retry}>{m(['system', 'retry'])}</button>}
             </p>
           )}
-          {llmBlocked && sayo.block && (
+          {llmBlocked && sayo.block && talk.system !== 'session' && (
             <SayoPausedNotice
               reason={sayo.block}
               tone='dark'

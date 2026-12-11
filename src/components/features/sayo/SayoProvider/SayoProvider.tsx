@@ -79,6 +79,8 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     return () => { alive = false; };
   }, [client, locale, flagVisible]);
 
+  const markSessionExpired = useCallback(() => { setJoined(false); }, []);
+
   const visible = locale === 'ja' && flagVisible && joined !== null;
 
   const block = useMemo<SayoBlockReason>(() => {
@@ -201,7 +203,7 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
 
   // 確認用の初期状態（表示できると分かってから一度だけ）
   useEffect(() => {
-    if (!visible || !initial || initialized.current) return undefined;
+    if (!visible || !joined || !initial || initialized.current) return undefined;
     // 非同期にして、エフェクト内で同期的に setState しない（StrictModeの再実行でも一度だけ動くよう、実行時にフラグを立てる）
     const id = setTimeout(() => {
       initialized.current = true;
@@ -212,17 +214,17 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
       if (initial.novel) setNovel({ kind: 'post', id: initial.summaryId, search: null });
     }, 0);
     return () => clearTimeout(id);
-  }, [visible, initial, openSearch]);
+  }, [visible, joined, initial, openSearch]);
 
   const value = useMemo<SayoContextValue>(() => ({
-    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, ensureHealth,
+    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, ensureHealth,
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, status, visible, chips, category, remaining, block, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   return (
     <SayoContext.Provider value={value}>
       {children}
-      {visible && modal && !novel && <SayoSummaryModal />}
+      {visible && joined && modal && !novel && <SayoSummaryModal />}
       {visible && novel && <SayoNovelStage />}
     </SayoContext.Provider>
   );

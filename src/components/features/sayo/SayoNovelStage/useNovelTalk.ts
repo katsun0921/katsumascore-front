@@ -56,7 +56,7 @@ const SYSTEM_BY_STATUS: Partial<Record<SayoMessageStatus, NovelSystem>> = {
  * 探した結果の話は棚に作品を並べ、候補ボタンで探し直せる（LLMなし）。
  */
 export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, texts: NovelTexts): NovelTalk => {
-  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining } = sayo;
+  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired } = sayo;
   const [speaker, setSpeaker] = useState<'sayo' | 'user'>('sayo');
   const [text, setText] = useState('');
   const [thinking, setThinking] = useState(true);
@@ -205,6 +205,10 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       return;
     }
     const r = await client.sendMessage({ message: choice.message, articleId: postId });
+    if (r.status === 'session_expired') {
+      restore();
+      markSessionExpired();
+    }
     if (stale()) { setRemaining(r.remaining); return; }
     applyMessage(r, shelf.find((a) => a.id === postId));
   };
@@ -212,7 +216,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   const send = async (choice: NovelChoice) => {
     // 残り0回では、候補ボタンも含めて新しく取得しない。表示中の返答を消さないよう、何も変えずに戻る
     // 要約や返事を待っている間（thinking）も受け付けない。要約が届く前に質問を送ると、あとで表示が食い違う
-    if (busy || thinking || remainingRef.current <= 0) return;
+    if (busy || thinking || remainingRef.current <= 0 || sayo.block === 'notJoined') return;
     // 返事を待つあいだに作品が切り替わったら（A→B→A と戻った場合も）、その返事で画面を上書きしない。回数だけ反映する
     const startEpoch = epochRef.current;
     const stale = () => epochRef.current !== startEpoch;

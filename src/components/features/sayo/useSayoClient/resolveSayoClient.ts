@@ -3,8 +3,7 @@ import { devToolsStore } from '@/libs/devtools';
 import type { DevToolsStore } from '@/libs/devtools';
 import { createSayoMockClient } from '@/components/features/sayo/mocks/sayoMockClient';
 import {
-  SAYO_API_MODE_ENABLED,
-  SAYO_DATA_SOURCES,
+  SAYO_AVAILABLE_DATA_SOURCES,
   SAYO_DEV_KEYS,
   SAYO_MOCK_SCENARIOS,
   SAYO_MOCK_SCENARIO_IDS,
@@ -20,8 +19,8 @@ import {
  */
 export const resolveSayoClient = (apiClient: SayoClient, store: DevToolsStore = devToolsStore): SayoClient => {
   if (!store.enabled) return apiClient;
-  const source = store.getChoice(SAYO_DEV_KEYS.dataSource, SAYO_DATA_SOURCES, 'mock');
-  if (source === 'api' && SAYO_API_MODE_ENABLED) return apiClient;
+  const source = store.getChoice(SAYO_DEV_KEYS.dataSource, SAYO_AVAILABLE_DATA_SOURCES, 'mock');
+  if (source === 'api') return apiClient;
   const scenario = store.getChoice(SAYO_DEV_KEYS.scenario, SAYO_MOCK_SCENARIO_IDS, 'normal');
   return createSayoMockClient(SAYO_MOCK_SCENARIOS[scenario].options);
 };

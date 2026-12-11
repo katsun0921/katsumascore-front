@@ -62,6 +62,8 @@ export type SayoContextValue = {
   remaining: number;
   setRemaining: (n: number) => void;
   block: SayoBlockReason;
+  /** 会話のセッションが切れたら、参加が必要な操作を止める */
+  markSessionExpired: () => void;
   /** ai-chat の受付状況を確かめる（LLMを使う直前に呼ぶ）。受付中なら true */
   ensureHealth: () => Promise<boolean>;
   modal: SayoModalState | null;

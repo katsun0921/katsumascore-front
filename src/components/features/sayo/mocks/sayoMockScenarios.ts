@@ -14,7 +14,7 @@ export const SAYO_DEV_KEYS = {
 /**
  * データ源。mock＝UI確認（ai-chat へ通信せず、料金がかからない）／api＝API疎通確認（実際に ai-chat へ送る。回数・料金がかかる）
  */
-export const SAYO_DATA_SOURCES = ['mock', 'api'] as const;
+const SAYO_DATA_SOURCES = ['mock', 'api'] as const;
 export type SayoDataSource = (typeof SAYO_DATA_SOURCES)[number];
 
 /**
@@ -24,6 +24,9 @@ export type SayoDataSource = (typeof SAYO_DATA_SOURCES)[number];
  * ローカルから ai-chat へ届く経路が決まっていること（docs/develop/dev_tools_box.md 9章）
  */
 export const SAYO_API_MODE_ENABLED = false;
+
+/** 設定に保存されていても、現在使えるデータ源だけをクライアントとパネルの両方で受け付ける */
+export const SAYO_AVAILABLE_DATA_SOURCES: readonly SayoDataSource[] = SAYO_API_MODE_ENABLED ? SAYO_DATA_SOURCES : ['mock'];
 
 export type SayoMockScenario = {
   label: string;
