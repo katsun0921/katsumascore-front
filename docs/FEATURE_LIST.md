@@ -356,6 +356,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------------|------|
 | `homeStaticProps.ts` | ホームページ静的 props 生成 |
 | `sayoAssets.ts` | サヨの立ち絵・顔アイコンの場所 |
+| `api/sayoChat.ts` / `api/sayoChat.schema.ts` | サヨの本番クライアント（`createSayoChatClient` / `sayoChatClient`）。ai-chat の `/api/chat/*` を呼び、zod で検証する（ページ未組み込み） |
+| `sayoChatError.ts` | サヨの取得の失敗（`SayoChatError`）と、失敗の種類の取り出し |
 | `sayoConsent.ts` | サヨの利用規約への同意を localStorage に保存・読み込み（規約の版だけを保存。使えないときはメモリ） |
 | `focusTrap.ts` | モーダル内に Tab のフォーカスを閉じ込める（サヨの要約モーダル・同意画面） |
 | `devtools/devToolsStore.ts` | 開発者ツールの設定ストア（`localStorage`）。開発サーバー以外では保存値を読み書きせず、常に既定値を返す |

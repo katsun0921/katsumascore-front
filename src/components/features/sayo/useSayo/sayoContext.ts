@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoSearchResult, SayoStatus, SayoSummary } from '@/types/sayo';
 
 /** 探した結果の状態（モーダル・ノベル画面で共有） */
@@ -8,8 +9,8 @@ export type SayoSearchState = {
   kind: 'chip' | 'free';
   category?: string;
   result: SayoSearchResult | null;
-  /** closed＝ai-chat が受付終了／limit＝残り0回／error＝取得に失敗 */
-  failure?: 'closed' | 'limit' | 'error';
+  /** closed＝ai-chat が受付終了（LLMを使う操作だけ）／stopped＝停止中（要約・候補も）／limit＝残り0回／error＝取得に失敗 */
+  failure?: 'closed' | 'stopped' | 'limit' | 'error';
 };
 
 /** モーダルの状態：作品の要約か、探した結果か */
@@ -64,6 +65,8 @@ export type SayoContextValue = {
   block: SayoBlockReason;
   /** 会話のセッションが切れたら、参加が必要な操作を止める */
   markSessionExpired: () => void;
+  /** 要約・候補・自由入力の取得の失敗を状態に反映し（期限切れ・残り0）、失敗の種類を返す */
+  handleRequestError: (e: unknown) => SayoFailureStatus;
   /** ai-chat の受付状況を確かめる（LLMを使う直前に呼ぶ）。受付中なら true */
   ensureHealth: () => Promise<boolean>;
   modal: SayoModalState | null;

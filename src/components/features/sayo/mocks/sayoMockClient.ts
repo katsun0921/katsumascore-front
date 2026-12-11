@@ -1,7 +1,9 @@
 /**
  * Storybook 用の架空 SayoClient。通信せず、src/mocks/sayo.ts の架空データで応答する。
- * 本番の実装は src/libs/api/sayoChat.ts（未実装）。
+ * 本番の実装は src/libs/api/sayoChat.ts。
  */
+import { SayoChatError } from '@/libs/sayoChatError';
+import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoMessageResult, SayoMessageStatus, SayoReplyExpression, SayoStatus } from '@/types/sayo';
 import { sayoMockArticles, sayoMockChips, sayoMockEntries, sayoMockSummary } from '@/mocks/sayo';
 
@@ -19,6 +21,8 @@ export type SayoMockOptions = {
   remaining?: number;
   /** 会話の返事を強制する（limit_user・error など） */
   forceMessageStatus?: SayoMessageStatus;
+  /** 要約・候補・自由入力の取得を、この種類の失敗にする（session_expired・disabled など） */
+  forceFetchFailure?: SayoFailureStatus;
   /** 応答の遅さ（ミリ秒）。Storybook のテストでは 0 にする */
   delayMs?: number;
 };
@@ -70,6 +74,7 @@ const replyAbout = (id: number | undefined, q: string): Pick<SayoMessageResult, 
 export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => {
   const delay = opts.delayMs ?? 400;
   let remaining = opts.remaining ?? 30;
+  const failIfForced = () => { if (opts.forceFetchFailure) throw new SayoChatError(opts.forceFetchFailure); };
   return {
     getStatus: async () => {
       await wait(delay / 2);
@@ -87,15 +92,17 @@ export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => 
     },
     getSummary: async (id) => {
       await wait(delay);
+      failIfForced();
       // 要約も1日の利用回数に数える（本番の仕様）。0回なら取れない
-      if (remaining <= 0) throw new Error('limit');
+      if (remaining <= 0) throw new SayoChatError('limit_user');
       remaining -= 1;
       return { ...sayoMockSummary(id), remaining };
     },
     searchByMood: async (chip, category) => {
       await wait(delay);
+      failIfForced();
       // 候補ボタンも1日の利用回数に数える
-      if (remaining <= 0) throw new Error('limit');
+      if (remaining <= 0) throw new SayoChatError('limit_user');
       remaining -= 1;
       const def = sayoMockChips.find((c) => c.label === chip.label);
       const pool = category ? sayoMockArticles.filter((a) => a.category === category) : sayoMockArticles;
@@ -104,6 +111,7 @@ export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => 
     },
     searchFree: async (query, category) => {
       await wait(delay * 3);
+      failIfForced();
       remaining = Math.max(0, remaining - 1);
       const ids = FREE_WORDS.filter((w) => w.re.test(query)).flatMap((w) => w.ids);
       const pool = category ? sayoMockArticles.filter((a) => a.category === category) : sayoMockArticles;

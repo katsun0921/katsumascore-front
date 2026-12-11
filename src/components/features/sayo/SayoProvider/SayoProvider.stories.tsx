@@ -93,7 +93,7 @@ export const SessionError: Story = { args: { options: { sessionFails: true } } }
 
 /** 会話中にセッションが切れたら、参加URLを案内し、次の取得を止める */
 export const SessionExpired: Story = {
-  args: { options: { forceMessageStatus: 'session_expired' } },
+  args: { options: { forceMessageStatus: 'session_expired', delayMs: 0 } },
   play: async ({ canvas }) => {
     const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
     await userEvent.click(summary);
@@ -106,6 +106,42 @@ export const SessionExpired: Story = {
     await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
     await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
     await expect(summary).toBeDisabled();
+  },
+};
+
+/** 要約の取得でセッションが切れたら、モーダルを閉じて参加URLを案内する */
+export const SummarySessionExpired: Story = {
+  args: { options: { forceFetchFailure: 'session_expired', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    await expect(await canvas.findByText(/参加URLを開いて/)).toBeInTheDocument();
+    await expect(summary).toBeDisabled();
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+  },
+};
+
+/** 要約の取得で残り0と分かったら、エラーではなく上限の案内を出し、次の取得を止める */
+export const SummaryLimitReached: Story = {
+  args: { options: { forceFetchFailure: 'limit_user', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/明日/)).toBeInTheDocument();
+    await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+  },
+};
+
+/** 候補の取得が停止中（disabled）なら、エラーではなく停止中の案内を出す（「候補ボタンは使えます」とは言わない） */
+export const SearchDisabled: Story = {
+  args: { options: { forceFetchFailure: 'disabled', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '怖すぎないホラー' }));
+    const modal = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(modal.getByText(/席を外しています/)).toBeInTheDocument());
+    await expect(modal.queryByText(/このまま使えます/)).not.toBeInTheDocument();
+    await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
   },
 };
 

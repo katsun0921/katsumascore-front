@@ -30,7 +30,7 @@ export type SayoArticle = {
   moodTags: string[];
 };
 
-/** 承認済み要約（GET /api/chat/articles/{id}/summary） */
+/** 承認済み要約（POST /api/chat/articles/{id}/summary） */
 export type SayoSummary = {
   articleId: number;
   lead: string;
@@ -58,8 +58,10 @@ export type SayoSearchResult = {
 /** ai-chat /message の status（schema/message の列挙に合わせる） */
 export type SayoMessageStatus =
   | 'ok'
+  | 'off_topic'
   | 'no_match'
   | 'too_long'
+  | 'invalid_avatar'
   | 'limit_user'
   | 'limit_global'
   | 'session_expired'
@@ -72,7 +74,8 @@ export type SayoMessageResult = {
   reply: string;
   articles: SayoArticle[];
   spoiler: boolean;
-  remaining: number;
+  /** 取得後の残り回数。失敗などで分からないときは未指定（いまの表示を変えない） */
+  remaining?: number;
   /** サーバーが決めた表情。画面で推測しない */
   expression: SayoReplyExpression;
 };
@@ -92,9 +95,11 @@ export type SayoClient = {
   getHealth: () => Promise<{ enabled: boolean }>;
   /** 参加済みかを確かめる。失敗（通信・503）は呼び出し側で「参加していない」として扱う */
   getSession: () => Promise<SayoSession>;
+  /** 失敗時は SayoChatError（libs/sayoChatError）を投げる。searchByMood・searchFree も同じ */
   getSummary: (articleId: number) => Promise<SayoSummary>;
   searchByMood: (chip: SayoMoodChip, category?: string) => Promise<SayoSearchResult>;
   searchFree: (query: string, category?: string) => Promise<SayoSearchResult>;
+  /** 失敗も status で返す（投げない） */
   sendMessage: (req: { message: string; articleId?: number }) => Promise<SayoMessageResult>;
 };
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SayoContextValue, SayoNovelState } from '@/components/features/sayo/useSayo';
+import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoArticle, SayoExpression, SayoMessageResult, SayoMessageStatus } from '@/types/sayo';
 
 export type NovelChoice = {
@@ -47,16 +48,23 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** 返事の status ごとの扱い（switch を使わず表で引く） */
 const SYSTEM_BY_STATUS: Partial<Record<SayoMessageStatus, NovelSystem>> = {
   error: 'error',
+  invalid_avatar: 'error',
   session_expired: 'session',
   too_long: 'tooLong',
 };
+
+/**
+ * 取得の失敗を、システムの表示に直す。残り0は上限の案内が別に出るので表示しない
+ * @param status 失敗の種類
+ */
+const systemOfFailure = (status: SayoFailureStatus): NovelSystem => (status === 'limit_user' ? null : SYSTEM_BY_STATUS[status] ?? 'error');
 
 /**
  * ノベル画面の会話の状態と操作。作品の話は承認済み要約から始め、質問は /message（LLM）へ。
  * 探した結果の話は棚に作品を並べ、候補ボタンで探し直せる（LLMなし）。
  */
 export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, texts: NovelTexts): NovelTalk => {
-  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired } = sayo;
+  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired, handleRequestError } = sayo;
   const [speaker, setSpeaker] = useState<'sayo' | 'user'>('sayo');
   const [text, setText] = useState('');
   const [thinking, setThinking] = useState(true);
@@ -128,11 +136,15 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       setTitle(s.article.title);
       setShelf([s.article]);
       sayoSays(texts.openPost(s.article.title, s.summary), 'recommend');
-    }).catch(() => { if (alive) { setThinking(false); setSystem('error'); } });
+    }).catch((e: unknown) => {
+      const status = handleRequestError(e);
+      if (!alive) return;
+      setThinking(false); setExpression('sorry'); setSystem(systemOfFailure(status));
+    });
     return () => { alive = false; };
     // texts は描画ごとに作られるため依存に入れない
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, summaryCache, postId, sayoSays]);
+  }, [client, summaryCache, postId, sayoSays, handleRequestError]);
 
   // 探した結果の話：結果を棚に並べる
   useEffect(() => {
@@ -159,7 +171,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   };
 
   const applyMessage = (r: SayoMessageResult, current: SayoArticle | undefined) => {
-    setRemaining(r.remaining);
+    if (r.remaining !== undefined) setRemaining(r.remaining);
     const sys = SYSTEM_BY_STATUS[r.status];
     if (sys) { setThinking(false); setExpression('sorry'); setSystem(sys); return; }
     if (r.status.startsWith('limit') || r.status === 'disabled') { setThinking(false); setExpression('sorry'); setText(''); return; }
@@ -209,7 +221,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       restore();
       markSessionExpired();
     }
-    if (stale()) { setRemaining(r.remaining); return; }
+    if (stale()) { if (r.remaining !== undefined) setRemaining(r.remaining); return; }
     applyMessage(r, shelf.find((a) => a.id === postId));
   };
 
@@ -238,9 +250,14 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
     if (!(await showUser(choice.label, stale, userLogId))) { dropUser(); return; }
     try {
       await runChoice(choice, stale, restore);
-    } catch {
+    } catch (e) {
+      const status = handleRequestError(e);
+      if (status === 'session_expired') restore();
       // 切り替え前の作品の失敗は、いまの作品に出さない
-      if (!stale()) { setThinking(false); setExpression('sorry'); setSystem('error'); }
+      if (!stale()) {
+        setThinking(false); setExpression('sorry'); setSystem(systemOfFailure(status));
+        if (status === 'limit_user') setText('');
+      }
     } finally {
       // 切り替え後は busy を別の送信が持っているので触らない
       if (!stale()) setBusy(false);

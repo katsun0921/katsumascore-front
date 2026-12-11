@@ -7,6 +7,8 @@ import { SayoSummaryModal } from '@/components/features/sayo/SayoSummaryModal';
 import { SayoNovelStage } from '@/components/features/sayo/SayoNovelStage';
 import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
 import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
+import { sayoFailureStatus } from '@/libs/sayoChatError';
+import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoConsentScreenProps, SayoStatus, SayoSummary } from '@/types/sayo';
 
 /** Storybook・確認用：最初から開いておく状態 */
@@ -17,6 +19,13 @@ export type SayoInitialState = {
   novel?: boolean;
   /** 候補ボタンを押した状態で開く */
   searchChip?: string;
+};
+
+/** 探す操作の失敗ごとの案内。ここにないものは error */
+const SEARCH_FAILURE: Partial<Record<SayoFailureStatus, SayoSearchState['failure']>> = {
+  limit_user: 'limit',
+  limit_global: 'closed',
+  disabled: 'stopped',
 };
 
 export type SayoProviderProps = {
@@ -116,6 +125,13 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     setPendingAction(null);
   }, []);
 
+  const handleRequestError = useCallback((e: unknown): SayoFailureStatus => {
+    const failure = sayoFailureStatus(e);
+    if (failure === 'session_expired') markSessionExpired();
+    if (failure === 'limit_user') setRemaining(0);
+    return failure;
+  }, [markSessionExpired]);
+
   const visible = locale === 'ja' && flagVisible && joined !== null;
 
   const block = useMemo<SayoBlockReason>(() => {
@@ -165,10 +181,10 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
         : await client.searchFree(search.query, search.category);
       if (result.remaining !== undefined) setRemaining(result.remaining);
       update({ result });
-    } catch {
-      update({ failure: 'error' });
+    } catch (e) {
+      update({ failure: SEARCH_FAILURE[handleRequestError(e)] ?? 'error' });
     }
-  }, [client, ensureHealth, joined, remaining]);
+  }, [client, ensureHealth, handleRequestError, joined, remaining]);
 
   const openSearch = useCallback((query: string, kind: 'chip' | 'free', el?: HTMLElement | null) => {
     if (!joined) return;
@@ -262,9 +278,9 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [visible, joined, initial, openSearch]);
 
   const value = useMemo<SayoContextValue>(() => ({
-    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, ensureHealth,
+    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, ensureHealth,
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   return (
     <SayoContext.Provider value={value}>
