@@ -1,11 +1,11 @@
 # フロント実装手順書（katsumascore-front 向け）
 
-> 正本は katsumascore-ai-chat の `docs/front-implementation-guide.md`。これは2026-11-23時点の写し。食い違ったら正本を優先する。相対リンクはai-chatのリポジトリを指す。
+> 正本は katsumascore-ai-chat の [`docs/front-implementation-guide.md`](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/front-implementation-guide.md)。これは2026-11-23時点の写し。食い違ったら正本を優先する。
 
 2026-11-22作成。ステータス：**引き渡し用の初版**（J1〜J4は決定済み。2026-11-23にJ1を案Gへ変更、1.1）。`katsumascore-front`（Next.js・Pages Router）に、サヨとの会話画面を足すための手順書。実装するのは`katsumascore-front`の側で、この文書は`katsumascore-ai-chat`の側にある**API契約の要約と、実装の順番・受け入れ条件**を渡すためのもの。
 
 契約の正は、次の2つ。食い違ったら、これらを優先する。
-- [`schema/api.schema.json`](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/schema/api.schema.json)・[`schema/avatar.schema.json`](../schema/avatar.schema.json)・[`schema/article.schema.json`](../schema/article.schema.json)
+- [`schema/api.schema.json`](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/schema/api.schema.json)・[`schema/avatar.schema.json`](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/schema/avatar.schema.json)・[`schema/article.schema.json`](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/schema/article.schema.json)
 - `test/api/*.json`（応答の例。`message-response.json`・`session-response.json`・`avatars-response.json`・`health-response.json`）
 
 秘密値（合言葉・`CF_AIG_TOKEN`など）、テスターの連絡先・人数は、コード・テスト・ドキュメント・コミットに書かない。
@@ -106,7 +106,7 @@ UIデザインのPR（[katsumascore-front #298](https://github.com/katsun0921/ka
 
 ### 2.2 守ること（通らなくなる条件）
 
-`/session`と`/message`は、次を**すべて**満たすPOSTだけを通す（[src/security/session.py](../src/security/session.py)の`same_origin_json`）。
+`/session`と`/message`は、次を**すべて**満たすPOSTだけを通す（[src/security/session.py](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/src/security/session.py)の`same_origin_json`）。
 - `Content-Type: application/json`
 - `Origin`が、リクエスト先のオリジンと完全に一致する（ブラウザが、同一オリジンの`fetch`で自動で付ける）
 - `Sec-Fetch-Site`が`cross-site`でも`same-site`でもない（`same-origin`）
@@ -156,7 +156,7 @@ Cookie（`ks_chat`）は、`HttpOnly; Secure; SameSite=Lax; Path=/api/chat`で�
 
 ### 2.6 会話ログの表示と書き出し
 
-**目的**：テスターが、画面に出たとおりの質問と回答を、管理者が用意したスプレッドシートに貼って報告できるようにする（2026-11-22の利用者決定。集め方は[サヨの学習計画](sayo-learning-plan.md#集め方と決まっていること)）。運用する側は、本文を自動では見られない（会話本文は、サーバーに残さない設計）。見る手段は、テスターが書き出して貼った報告だけになる。
+**目的**：テスターが、画面に出たとおりの質問と回答を、管理者が用意したスプレッドシートに貼って報告できるようにする（2026-11-22の利用者決定。集め方は[サヨの学習計画](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/sayo-learning-plan.md#集め方と決まっていること)）。運用する側は、本文を自動では見られない（会話本文は、サーバーに残さない設計）。見る手段は、テスターが書き出して貼った報告だけになる。
 
 **画面の会話ログ**
 - 送信して応答が返った往復を、上から順に並べる。1往復＝「質問の吹き出し」と「回答の吹き出し（記事カード・ネタバレの印・表情つき）」。
@@ -227,7 +227,7 @@ status：ok　ネタバレ：なし　残り：29
 
 ### 4.1 ローカルの`next dev`は、実APIに届かない
 
-`next dev`（`http://localhost:3000`）から、本番やdevのai-chatを呼ぶと、**`Origin`が一致せず403**になる。`next.config.ts`の`rewrites`でプロキシしても、ブラウザが付ける`Origin: http://localhost:3000`はそのまま転送されるため、通らない。devの入口は、さらにCloudflare Accessで守られている（[devの入口](dev-access.md)）。
+`next dev`（`http://localhost:3000`）から、本番やdevのai-chatを呼ぶと、**`Origin`が一致せず403**になる。`next.config.ts`の`rewrites`でプロキシしても、ブラウザが付ける`Origin: http://localhost:3000`はそのまま転送されるため、通らない。devの入口は、さらにCloudflare Accessで守られている（[devの入口](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/dev-access.md)）。
 
 したがって、ローカルではF2のモックで画面を作り、実APIとの確認は、デプロイ後の本番ページで行う（5章）。
 
