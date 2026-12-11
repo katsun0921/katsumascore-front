@@ -135,7 +135,7 @@ const [layout] = useDevChoice('ab.homeLayout', ['a', 'b'] as const, 'a');
    - B. 本番とは別のデプロイ（ステージング）に、明示した環境変数のときだけ箱を出す。
    - C. 箱ではAPI疎通確認をやらず、本番反映後の手順（手順書5章 V1〜V8）に任せる。その場合、箱の `api` は外す。
    有効にする手順：`SAYO_API_MODE_ENABLED` を `true` にする（`sayoMockScenarios.ts`）。前提は、本番の `SayoClient`（G4）ができていること。
-2. **G10 の Todo に「開発者ツールのAPIモードを有効にする」を足す。** `sayo_chat_todo.md` のG10は、#307 で書き直し中のため、そのPRがマージされたあとに足す。
+2. APIモードを有効にする作業は[サヨのTodo](sayo_chat_todo.md)のG10に含める。
 3. **本番ビルドへの混入は未検証。** `resolveSayoClient` が mock クライアントとデータを静的に import しているため、本番の bundle から落ちるかは、ビルドして確かめていない。G6 で、動的 import にするか、ビルド成果物で確認する。
 4. 設定を変えるたびに再読み込みする。再読み込みなしの反映は、サヨの画面状態（残り回数・モーダル・要約キャッシュ）の持ち越しが難しいため、見送っている。
 
