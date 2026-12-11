@@ -109,8 +109,8 @@ export const messages = {
         en: 'We do not store your IP address as is. We convert it into an irreversible form (a hash) and use it only to count your daily usage (during the limited release, also to count passphrase entries). Usage records are kept for 24 hours from the time the usage slot is reserved, and, during the limited release, the count of passphrase entries until the date changes (Japan time).',
       },
       limitsItem3: {
-        ja: '自動プログラムによる利用を防ぐために、Cloudflare社のTurnstileを使います。その確認のために、IPアドレスやブラウザの情報などが、Cloudflare社に送られ、ボットの検知・ブロックのために処理されます。Cloudflare社は、取得したシグナルを検知の精度の改善にも使います。保持期間は、公開されていません。',
-        en: 'To prevent use by automated programs, we use Cloudflare Turnstile. For this check, your IP address, browser information and similar data are sent to Cloudflare and processed to detect and block bots. Cloudflare also uses the signals it collects to improve detection accuracy. The retention period is not publicly stated.',
+        ja: '一般公開時は、自動プログラムによる利用を防ぐために、Cloudflare社のTurnstileを使います。その確認のために、IPアドレスやブラウザの情報などが、Cloudflare社に送られ、ボットの検知・ブロックのために処理されます。Cloudflare社は、取得したシグナルを検知の精度の改善にも使います。保持期間は、公開されていません。',
+        en: 'When Sayo is open to the public, we use Cloudflare Turnstile to prevent use by automated programs. For this check, your IP address, browser information and similar data are sent to Cloudflare and processed to detect and block bots. Cloudflare also uses the signals it collects to improve detection accuracy. The retention period is not publicly stated.',
       },
       answersTitle: { ja: '回答について', en: 'About the answers' },
       answersItem1: {
