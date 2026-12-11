@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { useLocale } from '@/i18n/provider';
 import { SayoContext } from '@/components/features/sayo/useSayo';
 import type { SayoBlockReason, SayoContextValue, SayoSummaryCache, SayoModalState, SayoNovelState, SayoSearchState } from '@/components/features/sayo/useSayo';
 import { SayoSummaryModal } from '@/components/features/sayo/SayoSummaryModal';
 import { SayoNovelStage } from '@/components/features/sayo/SayoNovelStage';
-import type { SayoClient, SayoStatus, SayoSummary } from '@/types/sayo';
+import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
+import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
+import type { SayoClient, SayoConsentScreenProps, SayoStatus, SayoSummary } from '@/types/sayo';
 
 /** Storybook・確認用：最初から開いておく状態 */
 export type SayoInitialState = {
@@ -27,14 +29,20 @@ export type SayoProviderProps = {
   /** 残り回数の初期値（/session の remaining） */
   initialRemaining?: number;
   initial?: SayoInitialState;
+  /**
+   * はじめて使う人に出す利用規約の同意画面。既定は SayoConsentModal（<details> で折りたたむ）。
+   * <dialog> のパターンにするときは SayoConsentDialog を渡す
+   */
+  ConsentScreen?: ComponentType<SayoConsentScreenProps>;
   children: ReactNode;
 };
 
 /**
  * サヨのUI全体の状態を持つ。フラグを読み、モーダルとノベル画面を描く。
+ * 参加済みで利用規約に未同意の場合は、要約・探す操作の前に同意画面を出し、同意してから続ける。
  * docs/develop/sayo_chat_spec.md §4・§7
  */
-export const SayoProvider = ({ client, chips, category, initialRemaining = 30, initial, children }: SayoProviderProps) => {
+export const SayoProvider = ({ client, chips, category, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, children }: SayoProviderProps) => {
   const locale = useLocale();
   const [status, setStatus] = useState<SayoStatus | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);
@@ -52,6 +60,30 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     set: (s, generation) => { if (generation === summaryGeneration.current) summaries.current.set(s.articleId, s); },
   }), []);
   const initialized = useRef(false);
+  const consent = useSayoConsent();
+  // 同意画面を出している間、同意のあとに続ける操作（要約を開く・探す）。null なら同意画面は出さない
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+
+  /**
+   * 利用規約に同意済みなら action をすぐ実行し、未同意なら同意画面を出して、同意のあとに実行する。
+   * 同意する前は、要約・候補の取得（利用回数に数える通信）を始めない
+   */
+  const withConsent = useCallback((action: () => void) => {
+    if (consent.agreed) { action(); return; }
+    setPendingAction(() => action);
+  }, [consent.agreed]);
+
+  const agreeConsent = useCallback(() => {
+    setPendingAction(null);
+    if (!joined || !pendingAction) return;
+    consent.agree();
+    pendingAction();
+  }, [consent, joined, pendingAction]);
+
+  const cancelConsent = useCallback(() => {
+    setPendingAction(null);
+    trigger.current?.focus();
+  }, []);
 
   // フラグはマウント後に読む（CSR）。取得に失敗したら出さない
   useEffect(() => {
@@ -79,7 +111,10 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     return () => { alive = false; };
   }, [client, locale, flagVisible]);
 
-  const markSessionExpired = useCallback(() => { setJoined(false); }, []);
+  const markSessionExpired = useCallback(() => {
+    setJoined(false);
+    setPendingAction(null);
+  }, []);
 
   const visible = locale === 'ja' && flagVisible && joined !== null;
 
@@ -108,10 +143,12 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     // 参加していないときは開かない（要約を取りに行かない）
     if (!joined) return;
     trigger.current = el ?? null;
-    const list = ids.includes(id) ? ids : [id, ...ids];
-    setNovel(null);
-    setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
-  }, [joined]);
+    withConsent(() => {
+      const list = ids.includes(id) ? ids : [id, ...ids];
+      setNovel(null);
+      setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
+    });
+  }, [joined, withConsent]);
 
   const runSearch = useCallback(async (search: SayoSearchState) => {
     const update = (patch: Partial<SayoSearchState>) => setModal((m) => (
@@ -136,11 +173,13 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   const openSearch = useCallback((query: string, kind: 'chip' | 'free', el?: HTMLElement | null) => {
     if (!joined) return;
     if (el !== undefined) trigger.current = el;
-    const search: SayoSearchState = { query, kind, category, result: null };
-    setNovel(null);
-    setModal({ kind: 'search', search });
-    void runSearch(search);
-  }, [category, joined, runSearch]);
+    withConsent(() => {
+      const search: SayoSearchState = { query, kind, category, result: null };
+      setNovel(null);
+      setModal({ kind: 'search', search });
+      void runSearch(search);
+    });
+  }, [category, joined, runSearch, withConsent]);
 
   const showSummaryInSearch = useCallback((id: number) => {
     setModal((m) => {
@@ -173,18 +212,6 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     setNovel((n) => (n ? { kind: 'post', id, search: n.search } : n));
   }, []);
 
-  const backFromNovel = useCallback(() => {
-    if (!novel) return;
-    if (novel.kind === 'search') {
-      setModal({ kind: 'search', search: novel.search });
-    } else {
-      const ids = novel.search?.result?.articles.map((a) => a.id) ?? (modal && modal.kind === 'summary' ? modal.ids : []);
-      const list = ids.includes(novel.id) ? ids : [...ids, novel.id];
-      setModal({ kind: 'summary', ids: list, index: list.indexOf(novel.id), search: novel.search });
-    }
-    setNovel(null);
-  }, [modal, novel]);
-
   const closeAll = useCallback(() => {
     summaries.current.clear();
     summaryGeneration.current += 1;
@@ -193,13 +220,31 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     trigger.current?.focus();
   }, []);
 
-  // 開いている間は後ろのページをスクロールさせない
+  const backFromNovel = useCallback(() => {
+    if (!novel) return;
+    if (!joined) { closeAll(); return; }
+    if (novel.kind === 'search') {
+      setModal({ kind: 'search', search: novel.search });
+    } else {
+      const ids = novel.search?.result?.articles.map((a) => a.id) ?? (modal && modal.kind === 'summary' ? modal.ids : []);
+      const list = ids.includes(novel.id) ? ids : [...ids, novel.id];
+      setModal({ kind: 'summary', ids: list, index: list.indexOf(novel.id), search: novel.search });
+    }
+    setNovel(null);
+  }, [closeAll, joined, modal, novel]);
+
+  const showSummaryModal = visible && joined === true && modal !== null && novel === null;
+  const showNovel = visible && novel !== null;
+  const showConsent = visible && joined === true && pendingAction !== null;
+  const overlayOpen = showSummaryModal || showNovel || showConsent;
+
+  // 表示しているモーダルがある間だけ、後ろのページをスクロールさせない
   useEffect(() => {
-    if (!modal && !novel) return undefined;
+    if (!overlayOpen) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
-  }, [modal, novel]);
+  }, [overlayOpen]);
 
   // 確認用の初期状態（表示できると分かってから一度だけ）
   useEffect(() => {
@@ -224,8 +269,9 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   return (
     <SayoContext.Provider value={value}>
       {children}
-      {visible && joined && modal && !novel && <SayoSummaryModal />}
-      {visible && novel && <SayoNovelStage />}
+      {showSummaryModal && <SayoSummaryModal />}
+      {showNovel && <SayoNovelStage />}
+      {showConsent && <ConsentScreen onAgree={agreeConsent} onCancel={cancelConsent} />}
     </SayoContext.Provider>
   );
 };

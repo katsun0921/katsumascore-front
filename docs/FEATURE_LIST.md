@@ -202,10 +202,12 @@ props でデータを受け取る。読み取り専用 hooks（`useLocale` な�
 | `SayoSummary` | `components/ui-section/SayoSummary` | サヨ：承認済み要約の表示 |
 | `SayoSearchResults` | `components/ui-section/SayoSearchResults` | サヨ：探した結果の作品一覧 |
 | `SayoPausedNotice` | `components/ui-section/SayoPausedNotice` | サヨ：停止中・上限・未参加の案内 |
+| `SayoConsentTerms` | `components/ui-section/SayoConsentTerms` | サヨ：利用規約の項目（番号つきの一覧。折りたたみは同意画面の側） |
+| `SayoConsentActions` | `components/ui-section/SayoConsentActions` | サヨ：同意画面の下部（同意のチェックボックス・「今はやめる」「同意して始める」） |
 | `SayoNovelWindow` | `components/ui-section/SayoNovelWindow` | サヨ：ノベル画面のメッセージウィンドウ |
 | `SayoShelf` | `components/ui-section/SayoShelf` | サヨ：ノベル画面の「棚」（作品カード列） |
 
-### 3.5 features（ロジック・29 コンポーネント）
+### 3.5 features（ロジック・35 コンポーネント）
 
 hooks / state 使用可。データ取得・整形を担当。
 
@@ -235,12 +237,14 @@ hooks / state 使用可。データ取得・整形を担当。
 | `StreamingVod` | `components/features/StreamingVod` | ストリーミング配信（ロジック） |
 | `VodMenu` | `components/features/VodMenu` | VOD メニュー |
 | `SeoHead` | `components/features/seo/SeoHead` | SEO 用 `<head>` メタタグ |
-| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：フラグ・残り回数・モーダル／ノベル画面の状態（Storybook で実装中。ページ未組み込み） |
+| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：表示フラグ・参加状態・初回同意・残り回数を管理し、要約や会話を開く（Storybook で実装中。ページ未組み込み） |
 | `SayoGate` | `components/features/sayo/SayoGate` | サヨ：表示してよいときだけ children を描く |
 | `SayoCardAction` | `components/features/sayo/SayoCardAction` | サヨ：カードの action スロットに渡す「要約」ボタン |
 | `SayoEntry` | `components/features/sayo/SayoEntry` | サヨ：入口（SayoAskBox を Provider につなぐ） |
 | `SayoSummaryModal` | `components/features/sayo/SayoSummaryModal` | サヨ：要約・探した結果のモーダル |
 | `SayoNovelStage` | `components/features/sayo/SayoNovelStage` | サヨ：「詳しく知りたい」で開くノベル風の画面 |
+| `SayoConsentModal` | `components/features/sayo/SayoConsentModal` | サヨ：はじめて使う人への利用規約の同意画面（`<details>` のパターン。規約を折りたたむ。`SayoProvider` の既定） |
+| `SayoConsentDialog` | `components/features/sayo/SayoConsentDialog` | サヨ：はじめて使う人への利用規約の同意画面（`<dialog>` のパターン。`showModal()` で開き、規約を全文表示） |
 | `DevToolsBox` | `components/features/devtools/DevToolsBox` | 開発者ツール（ローカル確認用。開発サーバーのときだけ `_app` から読み込む）。DEV ボタンとパネルのタブ。パネルの一覧は `DevToolsBox.config.ts` |
 | `DevToolsChoice` | `components/features/devtools/DevToolsChoice` | 開発者ツール：選択肢から1つ選ぶ部品（ラジオ／プルダウン） |
 | `SayoDevPanel` | `components/features/devtools/SayoDevPanel` | 開発者ツールのサヨ用パネル：データ源（UI確認のmock／API疎通確認）とUI確認シナリオを選ぶ |
@@ -352,6 +356,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------------|------|
 | `homeStaticProps.ts` | ホームページ静的 props 生成 |
 | `sayoAssets.ts` | サヨの立ち絵・顔アイコンの場所 |
+| `sayoConsent.ts` | サヨの利用規約への同意を localStorage に保存・読み込み（規約の版だけを保存。使えないときはメモリ） |
+| `focusTrap.ts` | モーダル内に Tab のフォーカスを閉じ込める（サヨの要約モーダル・同意画面） |
 | `devtools/devToolsStore.ts` | 開発者ツールの設定ストア（`localStorage`）。開発サーバー以外では保存値を読み書きせず、常に既定値を返す |
 | `releaseWorks.ts` | 週次まとめ記事（theater_release / vod_release）本文から作品リストを抽出 |
 | `getStaticGenres.ts` | ジャンル静的パス生成 |
@@ -407,6 +413,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `useCategoryFilterPosts` | `src/libs/useCategoryFilterPosts.ts` | カテゴリフィルタ投稿取得 |
 | `useCategoryPagedPosts` | `src/libs/useCategoryPagedPosts.ts` | カテゴリページド投稿取得 |
 | `useLocale` | `src/i18n/provider.tsx` | 現在のロケール取得 |
+| `useSayoConsent` | `src/components/features/sayo/useSayoConsent/` | サヨの利用規約に同意済みか（localStorage）と、同意の保存 |
 | `useDevChoice` | `src/hooks/useDevChoice.ts` | 開発者ツールの「選択肢から1つ選ぶ設定」の読み書き。本番では常に既定値 |
 | `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定。G8 で使う） |
 
