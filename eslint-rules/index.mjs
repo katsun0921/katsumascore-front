@@ -14,6 +14,7 @@ import noHardcodedFontFamily from './no-hardcoded-font-family.mjs'
 import noHardcodedI18n from './no-hardcoded-i18n.mjs'
 import noDirectFontSize from './no-direct-font-size.mjs'
 import noDesignViolation from './no-design-violation.mjs'
+import noUnsupportedFontWeight from './no-unsupported-font-weight.mjs'
 
 /** @type {import('eslint').ESLint.Plugin} */
 const plugin = {
@@ -31,6 +32,7 @@ const plugin = {
     'no-hardcoded-i18n': noHardcodedI18n,
     'no-direct-font-size': noDirectFontSize,
     'no-design-violation': noDesignViolation,
+    'no-unsupported-font-weight': noUnsupportedFontWeight,
   },
 }
 

@@ -113,7 +113,7 @@ export const TitleMeta = ({
           <div className='flex flex-col gap-6'>
             {hasCredits && credits.map((entry, i) => (
               <div key={`credit-${i}`} className='border-l-2 border-accent pl-4'>
-                <span className='font-ui mb-1 flex gap-[0.3em] text-ui font-bold tracking-[0.1em] text-color-secondary uppercase'>
+                <span className='font-ui mb-1 flex gap-1 text-ui font-bold tracking-[0.1em] text-color-secondary uppercase'>
                   {entry.role}
                 </span>
                 <div className='text-h3 font-bold leading-[1.4] text-color-primary'>
@@ -136,7 +136,7 @@ export const TitleMeta = ({
             {hasActors && actors.map((actor, i) => (
               <div key={`actor-${i}`} className='border-l-2 border-accent pl-4'>
                 {actor.character && (
-                  <div className='font-ui mb-1 flex gap-[0.3em] text-ui font-bold tracking-[0.1em] text-color-secondary uppercase'>
+                  <div className='font-ui mb-1 flex gap-1 text-ui font-bold tracking-[0.1em] text-color-secondary uppercase'>
                     <span>{actor.character}</span>
                     <span>{t(messages, ['actor', 'labelRole'], locale)}</span>
                   </div>

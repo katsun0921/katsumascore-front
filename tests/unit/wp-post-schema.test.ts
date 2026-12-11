@@ -23,3 +23,56 @@ test('年齢区分が設定済みの投稿も正規化できる', () => {
   assert.ok(post);
   assert.equal(post.id, String(samplePost.id));
 });
+
+/** アイキャッチの `media_details` を差し替えた投稿を作る。 */
+const withMediaDetails = (mediaDetails: unknown) => ({
+  ...samplePost,
+  _embedded: {
+    ...samplePost._embedded,
+    'wp:featuredmedia': [{ source_url: '/media/2026/01/full.jpg', media_details: mediaDetails }],
+  },
+});
+
+test('アイキャッチの縮小画像情報が欠けていても投稿を除外せず、原寸画像を使う', () => {
+  for (const mediaDetails of [undefined, null, false, '', [], {}, { width: 1920, height: 1080 }, { sizes: [] }]) {
+    const post = mapWPPostToPost(withMediaDetails(mediaDetails));
+    assert.ok(post, `media_details=${JSON.stringify(mediaDetails)} の投稿が除外された`);
+    assert.equal(post.image, '/media/2026/01/full.jpg');
+    assert.equal(post.imageSmall, undefined);
+    assert.equal(post.imageMedium, undefined);
+  }
+});
+
+test('縮小画像は必要な幅以上で最小のものを選び、トリミング済みサイズは使わない', () => {
+  const post = mapWPPostToPost(
+    withMediaDetails({
+      width: 1920,
+      height: 1080,
+      sizes: {
+        thumbnail: { source_url: '/media/2026/01/full-150x150.jpg', width: 150, height: 150 },
+        medium: { source_url: '/media/2026/01/full-300x169.jpg', width: 300, height: 169 },
+        square: { source_url: '/media/2026/01/full-600x600.jpg', width: 600, height: 600 },
+        medium_large: { source_url: '/media/2026/01/full-768x432.jpg', width: 768, height: 432 },
+        large: { source_url: '/media/2026/01/full-1024x576.jpg', width: 1024, height: 576 },
+        full: { source_url: '/media/2026/01/full.jpg', width: 1920, height: 1080 },
+      },
+    }),
+  );
+  assert.ok(post);
+  assert.equal(post.image, '/media/2026/01/full.jpg');
+  assert.equal(post.imageSmall, '/media/2026/01/full-768x432.jpg');
+  assert.equal(post.imageMedium, '/media/2026/01/full-768x432.jpg');
+});
+
+test('原寸が小さく縮小画像が無いときは原寸画像を使う', () => {
+  const post = mapWPPostToPost(
+    withMediaDetails({
+      width: 400,
+      height: 225,
+      sizes: { medium: { source_url: '/media/2026/01/full-300x169.jpg', width: 300, height: 169 } },
+    }),
+  );
+  assert.ok(post);
+  assert.equal(post.imageSmall, undefined);
+  assert.equal(post.imageMedium, undefined);
+});

@@ -1,34 +1,9 @@
-.franchisePostList {
-  margin-top: 2rem;
-
-  &__heading {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--color-accent-strong);
-    letter-spacing: 0.04em;
-    margin-bottom: 1.5rem;
-  }
-
-  &__group {
-    margin-bottom: 2rem;
-  }
-
-  &__subheading {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-accent-soft);
-    margin-bottom: 0.75rem;
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--color-accent-soft);
-  }
-}
-
 .franchiseScoreRanking {
   margin-top: 2rem;
 
   &__heading {
     font-size: 1.25rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--color-accent-strong);
     letter-spacing: 0.04em;
     margin-bottom: 1rem;

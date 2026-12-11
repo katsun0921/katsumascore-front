@@ -17,9 +17,34 @@ const optionalReviewScore = z.preprocess((arg: unknown) => {
   return r;
 }, z.number().min(1).max(5).optional());
 
+/** `media_details.sizes` の1サイズ分（WP が生成した縮小画像）。 */
+const mediaSizeSchema = z
+  .object({
+    source_url: z.string(),
+    width: z.coerce.number(),
+    height: z.coerce.number(),
+  })
+  .passthrough();
+
+/**
+ * アイキャッチの寸法と縮小画像の一覧。
+ * 画像によっては `media_details` が `[]`（メタデータ欠損）や `{}` になり、`sizes` も欠けうる。
+ * 形が合わないときは `undefined` にして原寸画像へフォールバックし、投稿全体は落とさない。
+ */
+const mediaDetailsSchema = z
+  .object({
+    width: z.coerce.number().optional(),
+    height: z.coerce.number().optional(),
+    sizes: z.record(z.string(), mediaSizeSchema).optional(),
+  })
+  .passthrough()
+  .optional()
+  .catch(undefined);
+
 const featuredMediaItemSchema = z
   .object({
     source_url: z.string(),
+    media_details: mediaDetailsSchema,
   })
   .passthrough();
 

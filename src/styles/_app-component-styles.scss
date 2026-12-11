@@ -1,4 +1,6 @@
 /* Next.js 16: global SCSS は Custom App（および Storybook preview）からのみ読み込む */
+
+/* Storybook 専用ページ（DesignRules など）のスタイルは本番に配信しないよう _storybook-styles.scss に置く */
 @use "../components/features/GenreNav/GenreNav";
 @use "../components/features/HomeHero/HomeHero";
 @use "../components/features/HomeShorts/HomeShorts";
@@ -13,10 +15,7 @@
 @use "../components/features/Search/Search";
 @use "../components/features/SearchBox/SearchBox";
 @use "../components/features/SeasonalWorkExplorer/SeasonalWorkExplorer";
-@use "../components/storybook/DesignRules/DesignRules";
-@use "../components/storybook/ProjectOverview/ProjectOverview";
 @use "../components/templates/HomeTemplate/HomeTemplate";
-@use "../components/typography/Typography/Typography";
 @use "../components/ui-home/HomeCard/HomeCard";
 @use "../components/ui-home/HomeCardScrollList/HomeCardScrollList";
 @use "../components/ui-home/HomeCuratedPosts/HomeCuratedPosts";

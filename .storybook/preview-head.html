@@ -1,0 +1,20 @@
+<!--
+  Storybook（Vite）では next/font が動かないため、本番の共通書体と記事の装飾書体を
+  Google Fonts から読み込み、globals.css が参照する --webfont-* 変数を定義する。
+  本番サイトはこのファイルを使わない。太さは pages/_app.tsx の next/font の指定にそろえる。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Noto+Sans+JP:wght@100..900&family=Kaisei+Tokumin:wght@400;700&family=Rampart+One&family=Yusei+Magic&display=swap"
+/>
+<style>
+  :root {
+    --webfont-inter: 'Inter';
+    --webfont-noto-sans-jp: 'Noto Sans JP';
+    --webfont-kaisei-tokumin: 'Kaisei Tokumin';
+    --webfont-rampart-one: 'Rampart One', sans-serif;
+    --webfont-yusei-magic: 'Yusei Magic', sans-serif;
+  }
+</style>

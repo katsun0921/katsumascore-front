@@ -1,6 +1,5 @@
 'use client';
 
-import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -19,7 +18,10 @@ export type HomeHeroSlide = {
   score: number;
   rank: 'SS' | 'S' | 'A' | 'B' | 'C';
   href: string;
+  /** 背景に使う画像（全幅表示のため大きめ） */
   image: string;
+  /** カード（幅 220〜260px）に使う縮小画像。未設定なら `image` を使う */
+  cardImage?: string;
 };
 
 export type HomeHeroProps = {
@@ -39,17 +41,8 @@ const FALLBACK_SLIDES: HomeHeroSlide[] = [
   },
 ];
 
+/** 表示枚数の上限。どのスライドを出すかはサーバー側（buildHeroFromPosts）で決める */
 const DISPLAY_COUNT = 3;
-
-/** スライド配列をフィッシャー–イェーツ法でシャッフルし先頭 n 件を返す */
-const pickRandom = (slides: HomeHeroSlide[], n: number): HomeHeroSlide[] => {
-  const arr = [...slides];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr.slice(0, n);
-};
 
 const RANK_CLASS_MAP: Record<HomeHeroSlide['rank'], string> = {
   SS: 'homeHero__rank--ss',
@@ -62,8 +55,9 @@ const RANK_CLASS_MAP: Record<HomeHeroSlide['rank'], string> = {
 export const HomeHero = ({ slides }: HomeHeroProps) => {
   const locale = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
-  /** GSAP の動的 import が失敗したとき SCSS の opacity:0 のまま固定されないよう表示を確実にする */
-  const [motionFallback, setMotionFallback] = useState(false);
+  // 2枚目以降の背景画像は透明で見えないため、ページの読み込みが終わってから取得する。
+  // 最初に見える 1 枚目の画像と通信を取り合わないようにし、Speed Index を改善する。
+  const [isPageLoaded, setIsPageLoaded] = useState(false);
 
   const scoreBlockRef    = useRef<HTMLDivElement>(null);
   const textBlockRef     = useRef<HTMLDivElement>(null);
@@ -72,13 +66,10 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
   const gsapRef          = useRef<typeof import('gsap').gsap | null>(null);
   const tlRef            = useRef<{ kill: () => void } | null>(null);
   const isAnimatingRef   = useRef(false);
-  const hasInitializedRef = useRef(false);
   const prefixClassName = 'homeHero';
 
-  const [slideList] = useState<HomeHeroSlide[]>(() => {
-    const pool = Array.isArray(slides) && slides.length > 0 ? slides : FALLBACK_SLIDES;
-    return pool.length <= DISPLAY_COUNT ? pool : pickRandom(pool, DISPLAY_COUNT);
-  });
+  // 乱数を使うと SSR と hydration で内容が食い違うため、受け取った順に先頭から使う
+  const slideList = (Array.isArray(slides) && slides.length > 0 ? slides : FALLBACK_SLIDES).slice(0, DISPLAY_COUNT);
   const current = slideList[activeIndex] ?? slideList[0];
   const rankClassName = RANK_CLASS_MAP[current.rank] ?? RANK_CLASS_MAP.A;
   const displayScore = Number.isFinite(current.score) ? current.score : 0;
@@ -121,30 +112,52 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
       .to(textBlockRef.current, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, '-=0.7');
   };
 
-  // 初回登場（GSAP は動的 import でメインバンドルから分離）
+  // 初回は SSR の HTML をそのまま見せる（Speed Index のため、GSAP 到着まで隠さない）。
+  // GSAP はスライド切り替えの演出にだけ使うので、ブラウザが空いてから読み込む。
   useEffect(() => {
     let cancelled = false;
-    void import('gsap')
-      .then(({ gsap }) => {
-        if (cancelled) return;
-        gsapRef.current = gsap;
-        gsap.set([scoreBlockRef.current, textBlockRef.current], { opacity: 0, y: 0 });
-        const initTl = gsap.timeline({ delay: 0.3 });
-        initTl.call(() => {
-          hasInitializedRef.current = true;
-          animateIn(slideList[0].score);
+    const load = () => {
+      void import('gsap')
+        .then(({ gsap }) => {
+          if (!cancelled) gsapRef.current = gsap;
+        })
+        .catch(() => {
+          // 読み込めなくても切り替えは animateOut / animateIn の非 GSAP 経路で動く
         });
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setMotionFallback(true);
-        hasInitializedRef.current = true;
-        animateIn(slideList[0].score);
-      });
+    };
+    const canIdle = typeof window.requestIdleCallback === 'function';
+    const handle = canIdle
+      ? window.requestIdleCallback(load, { timeout: 3000 })
+      : window.setTimeout(load, 1500);
     return () => {
       cancelled = true;
+      if (canIdle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const markLoaded = () => setIsPageLoaded(true);
+    if (document.readyState === 'complete') {
+      markLoaded();
+      return;
+    }
+    window.addEventListener('load', markLoaded, { once: true });
+    return () => window.removeEventListener('load', markLoaded);
+  }, []);
+
+  // 自動切り替えは、ユーザーが最初に操作（スクロール・タップ・キー入力）してから始める。
+  // 読み込み直後に切り替わると、背景の入れ替えやスコアの数え上げで画面が変わり続け、
+  // 表示が完了しない扱いになって Speed Index が悪化するため。
+  useEffect(() => {
+    const events = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
+    const startAutoplay = () => {
+      events.forEach((name) => window.removeEventListener(name, startAutoplay));
+      const swiper = swiperRef.current;
+      if (swiper && !swiper.destroyed) swiper.autoplay.start();
+    };
+    events.forEach((name) => window.addEventListener(name, startAutoplay, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, startAutoplay));
   }, []);
 
   const handleSlideChange = (realIndex: number) => {
@@ -156,9 +169,13 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
     });
   };
 
-  // activeIndex が変わったらアニメーションIn
+  // activeIndex が変わったらアニメーションIn（初回描画では動かさない）
+  const isFirstRenderRef = useRef(true);
   useEffect(() => {
-    if (!hasInitializedRef.current) return; // 初回はuseEffect[0]が担う
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
     animateIn(slideList[activeIndex].score);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
@@ -166,21 +183,26 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
   return (
     <section
       data-component='HomeHero'
-      className={clsx(prefixClassName, motionFallback && `${prefixClassName}--noGsap`)}
+      className={prefixClassName}
       aria-label={t(messages, ['section', 'ariaLabel'], locale)}
     >
       {/* 背景レイヤー */}
       <div className={`${prefixClassName}__bg`} aria-hidden='true'>
         {slideList.map((slide, i) => (
           <div key={`${prefixClassName}__bg-${i}`} className={`${prefixClassName}__bgOverlay`}>
-            <Image
-              src={slide.image}
-              alt=''
-              fill
-              sizes='100vw'
-              className={`${prefixClassName}__bgImg${i === activeIndex ? ' is-active' : ''}`}
-              priority={i === 0}
-            />
+            {/* 読み込み完了前でも、切り替わって表示中になったスライドの画像はすぐ取得する */}
+            {(i === 0 || i === activeIndex || isPageLoaded) && (
+              <Image
+                src={slide.image}
+                alt=''
+                fill
+                sizes='100vw'
+                className={`${prefixClassName}__bgImg${i === activeIndex ? ' is-active' : ''}`}
+                // 1枚目は LCP。preload（旧 priority）は優先度が付かないため、本文の img を高優先度で取得させる
+                loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === 0 ? 'high' : 'auto'}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -229,13 +251,17 @@ export const HomeHero = ({ slides }: HomeHeroProps) => {
               pauseOnMouseEnter: false
             }}
             className={`${prefixClassName}__swiper`}
-            onSwiper={(swiper) => { swiperRef.current = swiper; swiper.autoplay.start(); }}
+            onSwiper={(swiper) => {
+              swiperRef.current = swiper;
+              // 自動切り替えは最初の操作まで止めておく（下の useEffect で開始する）
+              swiper.autoplay.stop();
+            }}
             onRealIndexChange={(swiper) => handleSlideChange(swiper.realIndex)}
           >
             {slideList.map((slide, i) => (
               <SwiperSlide key={`${prefixClassName}__card-${i}`} className={`${prefixClassName}__swiperSlide`}>
                 <Image
-                  src={slide.image}
+                  src={slide.cardImage ?? slide.image}
                   alt={slide.title}
                   fill
                   sizes='(max-width: 767px) 220px, 260px'

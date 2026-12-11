@@ -1,5 +1,6 @@
 // SSG: 日次ビルド + fallback blocking（revalidateなし）
 import { PostDetail } from '@/components/templates/PostDetail';
+import { postAccentFontClassName } from '@/styles/postAccentFonts';
 import { SeoHead } from '@/components/features/seo/SeoHead';
 import { I18nProvider } from '@/i18n/provider';
 import type { Locale } from '@/i18n/t';
@@ -11,7 +12,13 @@ const MoviePage = ({ post, locale, genres, actorTermEntries, postId }: PostDetai
   return (
     <I18nProvider locale={currentLocale}>
       <SeoHead post={post} />
-      <PostDetail post={post} genres={genres} actorTermEntries={actorTermEntries} postId={postId} />
+      <PostDetail
+        post={post}
+        genres={genres}
+        actorTermEntries={actorTermEntries}
+        postId={postId}
+        fontClassName={postAccentFontClassName}
+      />
     </I18nProvider>
   );
 };

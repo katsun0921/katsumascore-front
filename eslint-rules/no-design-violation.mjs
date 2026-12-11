@@ -6,12 +6,16 @@
  * Violations detected:
  *   1. Tailwind arbitrary spacing: p-[16px], m-[8px], gap-[24px] → use token class
  *   2. Hardcoded breakpoint px values in className strings / matchMedia
- *   3. max-width usage in className strings (SP-first: min-width only)
+ *   3. max-width media queries in className strings (SP-first: min-width only)
+ *      — Tailwind の max-* 接頭辞（max-md: など）と `max-width` の直書き。
+ *        要素の最大幅 `max-w-*`（max-w-3xl / max-w-full など）はメディアクエリではないので対象外
+ *        （AGENTS.md「@media クエリの管理」に合わせる）
  *   4. style prop with spacing properties (margin / padding / gap)
  *
  * Bad:
  *   <div className="p-[16px] gap-[8px]" />
- *   <div className="max-w-[640px]" />
+ *   <div className="max-md:hidden" />
+ *   <div className="[@media(max-width:640px)]:p-4" />
  *   <div style={{ padding: '16px', margin: 8 }} />
  *
  * Good:
@@ -25,6 +29,9 @@ const ARBITRARY_SPACING_RE =
 
 // Hardcoded breakpoint values that must come from tokens
 const BREAKPOINT_VALUES = ['640px', '768px', '1024px', '1280px']
+
+// max-width のメディアクエリ: Tailwind の max-sm: / max-lg: / max-[…]: 接頭辞
+const MAX_WIDTH_VARIANT_RE = /(?:^|[\s:])max-(?:[a-z0-9]+|\[[^\]]+\]):/
 
 // Spacing style properties
 const SPACING_PROPS = new Set(['margin', 'padding', 'gap'])
@@ -43,7 +50,7 @@ const rule = {
       noHardcodedBreakpoint:
         'Hardcoded breakpoint value "{{value}}" is forbidden. Use design tokens via Tailwind prefixes (sm: / md: / lg: / xl:).',
       noMaxWidth:
-        'max-width is forbidden (SP-first design). Use min-width via Tailwind prefixes instead.',
+        'max-width media queries are forbidden (SP-first design). Use min-width via Tailwind prefixes (sm: / md: / lg:) instead.',
       noInlineSpacing:
         'Inline "{{key}}" is forbidden. Use Tailwind token classes or CSS variables (var(--space-*)) in SCSS instead.',
     },
@@ -108,7 +115,7 @@ const rule = {
             }
 
             // 3. max-width
-            if (str.includes('max-w-') || str.includes('max-width')) {
+            if (MAX_WIDTH_VARIANT_RE.test(str) || str.includes('max-width')) {
               context.report({
                 node: strNode,
                 messageId: 'noMaxWidth',

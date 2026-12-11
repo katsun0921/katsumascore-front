@@ -35,6 +35,7 @@ import { resolveSeasonalReviewParentId } from "@/libs/seasonalReviewParent";
 import { buildSeasonalIndexProps, SEASONAL_REVIEWS_BASE_PATH } from "@/libs/seasonalReviewIndex";
 import { getAllStaticEntries, type StaticEntry } from '@/libs/api/wordpress/staticPaths';
 import { getWpPagePath } from '@/libs/wpPagePath';
+import { pickRandom } from '@/libs/highscore';
 
 /**
  * TOP の「こちらもおすすめ」に出すランダムタグの数。
@@ -110,18 +111,41 @@ const dedupePostsById = (posts: Post[]): Post[] => {
 };
 
 /**
+ * TOP のカード（幅 160px）向けに、`image` を縮小画像へ差し替える。
+ * 原寸画像のダウンロードを避けて Speed Index を改善するため。縮小画像が無ければ原寸のまま。
+ * 差し替え後は `imageSmall` / `imageMedium` を使わないので、ページの props を軽くするために外す。
+ *
+ * @param post — 正規化済みの `Post`。
+ * @returns `image` を縮小画像にした `Post`。
+ */
+const toHomeCardPost = (post: Post): Post => {
+  const { imageSmall, ...rest } = post;
+  const out: Post = { ...rest, image: imageSmall ?? post.image };
+  delete out.imageMedium;
+  return out;
+};
+
+/** ヒーローに表示するスライド枚数。 */
+const HERO_DISPLAY_COUNT = 3;
+
+/**
  * ヒーロー（`HomeHero`）向けスライドデータを、プール投稿から組み立てる。
- * スコア 3.5 以上の投稿を候補とし、最大 8 件をクライアント側でランダム選択できるよう渡す。
+ * スコア 3.5 以上の上位 8 件を候補とし、そこからサーバー側で `HERO_DISPLAY_COUNT` 件をランダムに選ぶ。
+ * 選択はビルド / ISR 再生成ごとに変わる。クライアントで乱数を使うと SSR の HTML と食い違い
+ * （hydration mismatch）、先読みした画像も無駄になるため、ここで確定させる。
  * 候補が 0 件のときはサイト名のみのプレースホルダ 1 枚を返す。
  *
  * @param posts — 既にルート言語でフィルタ済みの `Post` 配列（ランキング元と同じプールでよい）。
  * @returns `HomeHero` に渡す `slides` を含む props オブジェクト。
  */
 const buildHeroFromPosts = (posts: Post[]): HomeHeroProps => {
-  const candidates = posts
-    .filter((p) => (p.score ?? 0) >= 3.5)
-    .sort(sortByScoreDesc)
-    .slice(0, 8);
+  const candidates = pickRandom(
+    posts
+      .filter((p) => (p.score ?? 0) >= 3.5)
+      .sort(sortByScoreDesc)
+      .slice(0, 8),
+    HERO_DISPLAY_COUNT,
+  );
   const slides: HomeHeroProps["slides"] = candidates.map((p) => {
     const rs = rankFromScore(p.score);
     return {
@@ -130,7 +154,10 @@ const buildHeroFromPosts = (posts: Post[]): HomeHeroProps => {
       score: p.score ?? 3,
       rank: rs,
       href: p.slug,
-      image: p.image ?? "/images/mock-image.webp",
+      // 原寸ではなくヒーロー用の縮小画像を使う（無ければ原寸）
+      image: p.imageMedium ?? p.image ?? "/images/mock-image.webp",
+      // カードは幅 220〜260px なので、カード用のさらに小さい縮小画像を使う
+      ...(p.imageSmall !== undefined ? { cardImage: p.imageSmall } : {}),
     };
   });
   if (slides.length === 0) {
@@ -310,13 +337,14 @@ export const loadHomeTemplateProps = async (locale: string): Promise<HomeTemplat
     pool = dedupePostsById([...pool, ...toMappedPostsForRoute(moreRaw, lang)]);
   }
 
-  const rankingPosts = [...pool].sort(sortByScoreDesc).slice(0, 10);
-  const latestPosts = [...pool].sort(sortByDateDesc).slice(0, 8);
-  const highScorePosts = pool.filter((p) => (p.score ?? 0) >= 4).slice(0, 8);
+  const rankingPosts = [...pool].sort(sortByScoreDesc).slice(0, 10).map(toHomeCardPost);
+  const latestPosts = [...pool].sort(sortByDateDesc).slice(0, 8).map(toHomeCardPost);
+  const highScorePosts = pool.filter((p) => (p.score ?? 0) >= 4).slice(0, 8).map(toHomeCardPost);
   const shortVideoPosts = pool
     .filter((p) => p.shortVideoId !== undefined)
     .sort(sortByUpdatedAtDesc)
-    .slice(0, 10);
+    .slice(0, 10)
+    .map(toHomeCardPost);
 
   const animeCategoryId = resolveCategoryMeta(categories, WP_ANIME_CATEGORY_SLUG)?.id;
   const seasonalParentId = await resolveSeasonalReviewParentId();
@@ -329,7 +357,7 @@ export const loadHomeTemplateProps = async (locale: string): Promise<HomeTemplat
         const raw = await getPostsByTagId(tag.id, { per_page: 6 });
         return {
           tag: tag.name,
-          posts: toMappedPostsForRoute(raw, lang),
+          posts: toMappedPostsForRoute(raw, lang).map(toHomeCardPost),
           seeAllHref: `/tag/${tag.slug}`,
         } satisfies RecommendBlock;
       }),
@@ -338,7 +366,7 @@ export const loadHomeTemplateProps = async (locale: string): Promise<HomeTemplat
     buildSeasonalIndexProps(locale),
   ]);
 
-  const animePosts = toMappedPostsForRoute(animeRaw, lang);
+  const animePosts = toMappedPostsForRoute(animeRaw, lang).map(toHomeCardPost);
   const recommendBlocks = recommendBlockRows.filter((b) => b.posts.length > 0);
 
   const seasonalFeaturedItem = toSeasonalFeaturedItem(seasonalIndex.items);

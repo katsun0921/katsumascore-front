@@ -1,0 +1,6 @@
+# Cloudflare Workers Static Assets のレスポンスヘッダー（OpenNext 推奨設定）
+# https://developers.cloudflare.com/workers/static-assets/headers
+# https://opennext.js.org/cloudflare/caching#static-assets-caching
+# /_next/static はファイル名にハッシュを含むため、内容が変わればURLも変わる。長期キャッシュしてよい。
+/_next/static/*
+  Cache-Control: public,max-age=31536000,immutable

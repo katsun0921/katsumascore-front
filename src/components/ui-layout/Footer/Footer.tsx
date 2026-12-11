@@ -54,7 +54,7 @@ export const Footer = () => {
         </p>
 
         {/* 2. Site name */}
-        <p className='footer-sitename mt-5 text-2xl font-semibold uppercase'>
+        <p className='footer-sitename mt-5 text-2xl font-bold uppercase'>
           {t(messages, ['sitename', 'text'], loc)}
         </p>
 

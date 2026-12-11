@@ -1,5 +1,6 @@
 import '@/styles/globals.css'
 import '@/styles/_app-component-styles.scss'
+import '@/styles/_storybook-styles.scss'
 import { createElement } from 'react'
 import type { CSSProperties } from 'react'
 import type { Preview } from '@storybook/react-vite'
@@ -31,7 +32,7 @@ const preview: Preview = {
         {
           style: {
             '--font-body': '"Noto Sans JP"',
-            '--font-heading': '"Shippori Mincho"',
+            '--font-heading': '"Kaisei Tokumin"',
           } as CSSProperties,
         },
         createElement(

@@ -99,4 +99,5 @@ export type PostDetailProps = {
   genres?: GenreNavTag[]
   actorTermEntries?: ActorTermEntry[]
   postId?: number
+  fontClassName?: string
 }

@@ -103,7 +103,7 @@ const fontEntries: FontEntry[] = [
   {
     name: 'Japanese Body',
     token: '--font-ja-body',
-    stack: '"Noto Sans JP", system-ui, sans-serif',
+    stack: 'var(--webfont-noto-sans-jp) /* Noto Sans JP */, system-ui, sans-serif',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--body',
     sampleText: '本文テキストの基準です。情報を正しく読ませるための日本語サンセリフです。',
     note: '本文の既定値です。Sans 400 を基本に、必要に応じて 500 を UI、700 を強調に使います。',
@@ -111,15 +111,15 @@ const fontEntries: FontEntry[] = [
   {
     name: 'Japanese Heading',
     token: '--font-ja-heading',
-    stack: '"Kaisei Tokumin", serif',
+    stack: 'var(--webfont-kaisei-tokumin) /* Kaisei Tokumin */, serif',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--heading',
     sampleText: '映画レビューに信頼と作品性を与える、日本語見出し用のセリフです。',
-    note: 'h1 と h2 の既定値です。Serif 600〜700 を見出しに限定して使います。',
+    note: 'h1 と h2 の既定値です。Serif 700 を見出しに限定して使います。',
   },
   {
     name: 'Japanese Accent Strong',
     token: '--font-accent-strong / .font-accent-strong',
-    stack: '"Rampart One", sans-serif',
+    stack: 'var(--webfont-rampart-one, sans-serif) /* 記事では Rampart One */',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--accent-strong',
     sampleText: 'ランキング・スコア・特集で強いインパクトを与える限定書体です。',
     note: '常用禁止です。ランキング・スコア・特集など視線を止めたい場面に限定します。',
@@ -127,7 +127,7 @@ const fontEntries: FontEntry[] = [
   {
     name: 'Japanese Accent Soft',
     token: '--font-accent-soft / .font-accent-soft',
-    stack: '"Yusei Magic", sans-serif',
+    stack: 'var(--webfont-yusei-magic, sans-serif) /* 記事では Yusei Magic */',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--accent-soft',
     sampleText: 'タグ・補助ラベル・軽いCTAに親しみと軽やかさで寄り添う書体です。',
     note: '常用禁止です。タグ・補助ラベル・軽い CTA に限定して使います。',
@@ -135,7 +135,7 @@ const fontEntries: FontEntry[] = [
   {
     name: 'English Base / UI',
     token: '--font-en-base',
-    stack: '"Inter", system-ui, sans-serif',
+    stack: 'var(--webfont-inter) /* Inter */, system-ui, sans-serif',
     sampleClassName: 'sb-typography-font-sample sb-typography-font-sample--en-base',
     sampleText: 'Inter keeps UI copy clear, stable, and easy to scan across dense layouts.',
     note: '英語本文と UI の既定値です。Base / UI は常に Inter を使います。英語の演出的フォントは使用しません。',
@@ -157,7 +157,7 @@ const weightRules = [
   'Sans 400: 本文',
   'Sans 500: UI',
   'Sans 700: 強調',
-  'Serif 600〜700: 見出し',
+  'Serif 700: 見出し',
 ];
 
 type FontSizeEntry = {
