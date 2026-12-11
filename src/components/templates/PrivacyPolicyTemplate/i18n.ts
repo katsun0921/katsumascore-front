@@ -63,8 +63,8 @@ export const messages = {
       },
       handlingTitle: { ja: '入力された内容の扱い', en: 'How we handle what you enter' },
       handlingItem1: {
-        ja: 'チャットに入力された質問は、回答を作るために、Cloudflare社のサービス（AI Gateway）を経由して、外部のAIサービス（Anthropic社のAPI）に送られます。会話の流れをふまえた回答を作るとき、新しい質問とあわせて、直前の質問と回答（同じキャラクターとの直近3往復までのうち、一定の字数に収まり、条件を満たすもの）も送られます。該当する記事がない、利用回数の上限に達した、といった理由で、送る前に止まる場合は、Anthropic社には何も送られません。一方、回答の作成を始めたあとにエラーや時間切れで回答が表示されなかった場合でも、質問や履歴は、Anthropic社に届いていることがあります。送る内容の長さを事前に数えるため、Anthropic社の長さを数える機能にも、同じ内容を送ります。',
-        en: 'Your questions are sent, via Cloudflare’s service (AI Gateway), to an external AI service (Anthropic’s API) to generate answers. When we generate an answer that follows the flow of the conversation, your previous questions and answers (up to the last three exchanges with the same character, within a character limit and only those that meet our conditions) are sent together with the new question. If processing stops before sending (for example, no matching article was found or you reached the usage limit), nothing is sent to Anthropic. However, if an error or timeout occurs after we start generating an answer and no answer is displayed, your question and the history may still have reached Anthropic. To count the length of what we send in advance, the same content is also sent to Anthropic’s token-counting feature.',
+        ja: 'チャットに入力された質問は、回答を作るために、Cloudflare社のサービス（AI Gateway）を経由して、外部のAIサービス（Anthropic社のAPI）に送られます。会話の流れをふまえた回答を作るとき、新しい質問とあわせて、直前の質問と回答（同じキャラクターとの直近3往復までのうち、一定の字数に収まり、条件を満たすもの）も送られます。該当する記事がない、利用回数の上限に達した、といった理由で、送る前に止まる場合は、Anthropic社には何も送られません。回答を生成する前に、質問や履歴を含む同じ入力内容をAnthropic社のAPIに送り、トークン数を数えます。計測結果が上限を超えて処理を中止した場合も、質問や履歴は計測のために送られています。計測や回答生成がエラーや時間切れで止まった場合も、質問や履歴がAnthropic社に届いていることがあります。',
+        en: 'Your questions are sent, via Cloudflare’s service (AI Gateway), to an external AI service (Anthropic’s API) to generate answers. When we generate an answer that follows the flow of the conversation, your previous questions and answers (up to the last three exchanges with the same character, within a character limit and only those that meet our conditions) are sent together with the new question. If processing stops before sending (for example, no matching article was found or you reached the usage limit), nothing is sent to Anthropic. Before generating an answer, we send the same input, including your question and the relevant history, to Anthropic’s API to count tokens. If the token count exceeds the limit and we stop processing, your question and the history have already been sent for counting. If token counting or answer generation stops because of an error or timeout, your question and the history may still have reached Anthropic.',
       },
       handlingItem2: {
         ja: 'Anthropic社は、同社の規約により、API経由で送られた内容を、原則として30日以内に削除し、既定ではAIの学習に使わないとしています。ただし、Anthropic社の自動システムが利用ポリシー違反として検知した場合、入力と出力は最長2年間保持されることがあります。',
@@ -79,8 +79,8 @@ export const messages = {
         en: 'To continue a conversation, we temporarily store the conversation history (the text of your questions and answers) on our server, which runs on Cloudflare’s services. This history is deleted 24 hours after your session starts, that is, when you begin using the chat. The 24 hours are not extended by further use. The history keeps up to the last three exchanges per character; earlier exchanges are removed. Exchanges that were not completed and recorded are not stored in the history. Using a Cloudflare feature, data may be restorable to a point within the past 30 days, even after deletion.',
       },
       handlingItem5: {
-        ja: '利用状況の確認のために、回答ごとの費用・トークン数・所要時間・使用したブラウザの種類（ユーザーエージェント）などと、どのキャラクターと人格の版で答えたかの識別情報などを、Cloudflare社のサービス上に記録します。この記録は、7日間保持します。質問と回答の本文は、この記録には入れません。',
-        en: 'To monitor usage, we record, on Cloudflare’s services, items such as the cost, token count and duration of each answer, the type of browser (user agent), and identifiers of which character and persona version answered. These records are kept for 7 days. The text of your questions and answers is not included in these records.',
+        ja: '利用状況の確認のため、回答ごとの費用・トークン数・所要時間や、回答に使用したキャラクターと人格の版の識別情報などを、Cloudflare社のAI Gatewayに記録します。このログは7日間保持します。質問と回答の本文は、このログには含めません。',
+        en: 'To monitor usage, we log information in Cloudflare AI Gateway, including the cost, token count, and processing time for each answer, as well as identifiers for the character and persona version used. These logs are kept for 7 days and exclude the text of your questions and answers.',
       },
       handlingItem6: {
         ja: '質問と回答を、AIの学習や評価のために自動で保存・利用することはありません。',
@@ -105,8 +105,8 @@ export const messages = {
         en: 'We use a signed cookie (24 hours) to limit usage and to continue a conversation. It is not used for advertising or analytics.',
       },
       limitsItem2: {
-        ja: 'IPアドレスは、そのまま保存せず、元に戻せない形（ハッシュ）に変えて、その日の利用回数を数えるためだけに使います（限定公開の期間は、合言葉の入力の回数を数えるためにも使います）。利用の記録は、利用枠を確保した時点から24時間保持します。限定公開の合言葉の入力の回数は、日本時間の日付が変わるまで保持します。',
-        en: 'We do not store your IP address as is. We convert it into an irreversible form (a hash) and use it only to count your daily usage (during the limited release, also to count passphrase entries). Usage records are kept for 24 hours from the time the usage slot is reserved, and, during the limited release, the count of passphrase entries until the date changes (Japan time).',
+        ja: 'IPアドレスは、そのまま保存せず、元に戻せない形（ハッシュ）に変えて、その日の利用回数を数えるためだけに使います（限定公開の期間は、合言葉の照合に失敗した回数を数えるためにも使います）。利用の記録は、利用枠を確保した時点から24時間保持します。限定公開中に合言葉の照合に失敗した回数は、日本時間の日付が変わるまで保持します。',
+        en: 'We do not store your IP address as is. We convert it into an irreversible form (a hash) and use it only to count your daily usage (during the limited release, we also use it to count failed passphrase verification attempts). We keep usage records for 24 hours after reserving a usage slot. During the limited release, we keep the count of failed passphrase verification attempts until midnight Japan time.',
       },
       limitsItem3: {
         ja: '一般公開時は、自動プログラムによる利用を防ぐために、Cloudflare社のTurnstileを使います。その確認のために、IPアドレスやブラウザの情報などが、Cloudflare社に送られ、ボットの検知・ブロックのために処理されます。Cloudflare社は、取得したシグナルを検知の精度の改善にも使います。保持期間は、公開されていません。',
