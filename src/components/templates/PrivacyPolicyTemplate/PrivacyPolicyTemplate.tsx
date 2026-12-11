@@ -100,11 +100,11 @@ export const PrivacyPolicyTemplate = () => {
           </section>
 
           <section id='section-chat' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'chat', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'chat', 'intro'], locale)}</p>
-            <h3 className='text-base font-semibold text-color-primary'>
+            <h3 className='text-base font-bold text-color-primary'>
               {t(messages, ['sections', 'chat', 'handlingTitle'], locale)}
             </h3>
             <ul className='list-disc space-y-2 pl-5 text-sm leading-relaxed text-color-secondary'>
@@ -112,7 +112,7 @@ export const PrivacyPolicyTemplate = () => {
                 <li key={key}>{t(messages, ['sections', 'chat', key], locale)}</li>
               ))}
             </ul>
-            <h3 className='text-base font-semibold text-color-primary'>
+            <h3 className='text-base font-bold text-color-primary'>
               {t(messages, ['sections', 'chat', 'personalTitle'], locale)}
             </h3>
             <ul className='list-disc space-y-2 pl-5 text-sm leading-relaxed text-color-secondary'>
@@ -120,7 +120,7 @@ export const PrivacyPolicyTemplate = () => {
                 <li key={key}>{t(messages, ['sections', 'chat', key], locale)}</li>
               ))}
             </ul>
-            <h3 className='text-base font-semibold text-color-primary'>
+            <h3 className='text-base font-bold text-color-primary'>
               {t(messages, ['sections', 'chat', 'limitsTitle'], locale)}
             </h3>
             <ul className='list-disc space-y-2 pl-5 text-sm leading-relaxed text-color-secondary'>
@@ -128,7 +128,7 @@ export const PrivacyPolicyTemplate = () => {
                 <li key={key}>{t(messages, ['sections', 'chat', key], locale)}</li>
               ))}
             </ul>
-            <h3 className='text-base font-semibold text-color-primary'>
+            <h3 className='text-base font-bold text-color-primary'>
               {t(messages, ['sections', 'chat', 'answersTitle'], locale)}
             </h3>
             <ul className='list-disc space-y-2 pl-5 text-sm leading-relaxed text-color-secondary'>
