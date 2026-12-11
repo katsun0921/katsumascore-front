@@ -1,5 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SayoStoryFrame } from '@/components/features/sayo/mocks/SayoStoryFrame';
+import { SAYO_CONSENT_KEY, resetSayoConsentMemory, saveSayoConsent } from '@/libs/sayoConsent';
+import { expect, userEvent } from 'storybook/test';
+
+/** 利用規約に同意済みにしてから描く（同意画面を挟まずに通しで確かめる） */
+const agreed = async () => { saveSayoConsent(); return {}; };
+
+/** 利用規約の同意を消してから描く（はじめて使う人の見え方） */
+const firstUse = async () => {
+  try { window.localStorage.removeItem(SAYO_CONSENT_KEY); } catch { /* 使えないブラウザでは何もしない */ }
+  resetSayoConsentMemory();
+  return {};
+};
 
 /**
  * サヨを TOP・リストに置いた全体の動き。架空の SayoClient で通しで操作できる。
@@ -10,6 +22,8 @@ const meta = {
   component: SayoStoryFrame,
   parameters: { layout: 'fullscreen' },
   args: { view: 'top' },
+  // 既定は同意済み。はじめて使う人の見え方は FirstUse（ストーリーの loaders はメタのあとに動く）
+  loaders: [agreed],
 } satisfies Meta<typeof SayoStoryFrame>;
 
 export default meta;
@@ -17,6 +31,24 @@ type Story = StoryObj<typeof meta>;
 
 /** TOP：入口とカードの「要約」 */
 export const Top: Story = {};
+
+/** はじめて使う人（<details> のパターン）：カードの「要約」や候補ボタンを押すと、先に利用規約の同意画面が出る。同意すると続きが開き、次からは出ない */
+export const FirstUse: Story = { loaders: [firstUse] };
+
+/** はじめて使う人（<dialog> のパターン）：規約を折りたたまず、ブラウザの <dialog> で出す */
+export const FirstUseDialog: Story = { args: { consent: 'dialog' }, loaders: [firstUse] };
+
+/** 同意を取り消したときに、同意画面を開いたボタンへ戻る */
+export const DialogRestoresFocus: Story = {
+  ...FirstUseDialog,
+  play: async ({ canvas }) => {
+    const trigger = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(trigger);
+    await expect(await canvas.findByRole('checkbox')).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: '今はやめる' }));
+    await expect(trigger).toHaveFocus();
+  },
+};
 
 /** リスト（映画）：映画の記事の中から探す */
 export const List: Story = { args: { view: 'list' } };
