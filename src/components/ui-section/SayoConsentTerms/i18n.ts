@@ -17,8 +17,8 @@ export const messages = {
     keep: {
       title: { ja: '会話の保存', en: 'Conversation data' },
       body: {
-        ja: '会話の本文は保存しません。続けて話せるよう、直近の数往復だけを最長24時間、一時的に保持します。利用回数の集計には、会話の本文を含めません。',
-        en: 'We do not store your conversations. Only the last few turns are kept temporarily (up to 24 hours) so Sayo can follow the conversation. Usage counts do not include message text.',
+        ja: '会話を続けるため、直近3往復までの質問と回答の本文を一時的に保存します。会話履歴はセッション開始から24時間で削除します。利用回数の集計には、会話の本文を含めません。',
+        en: 'To continue the conversation, we temporarily store the text of your questions and answers for up to three recent exchanges. This history is deleted 24 hours after the session starts. Usage records do not include message text.',
       },
     },
     limit: {

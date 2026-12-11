@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SayoStoryFrame } from '@/components/features/sayo/mocks/SayoStoryFrame';
 import { SAYO_CONSENT_KEY, resetSayoConsentMemory, saveSayoConsent } from '@/libs/sayoConsent';
+import { expect, userEvent } from 'storybook/test';
 
 /** 利用規約に同意済みにしてから描く（同意画面を挟まずに通しで確かめる） */
 const agreed = async () => { saveSayoConsent(); return {}; };
@@ -36,6 +37,18 @@ export const FirstUse: Story = { loaders: [firstUse] };
 
 /** はじめて使う人（<dialog> のパターン）：規約を折りたたまず、ブラウザの <dialog> で出す */
 export const FirstUseDialog: Story = { args: { consent: 'dialog' }, loaders: [firstUse] };
+
+/** 同意を取り消したときに、同意画面を開いたボタンへ戻る */
+export const DialogRestoresFocus: Story = {
+  ...FirstUseDialog,
+  play: async ({ canvas }) => {
+    const trigger = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(trigger);
+    await expect(await canvas.findByRole('checkbox')).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: '今はやめる' }));
+    await expect(trigger).toHaveFocus();
+  },
+};
 
 /** リスト（映画）：映画の記事の中から探す */
 export const List: Story = { args: { view: 'list' } };

@@ -34,15 +34,21 @@ export const SayoConsentDialog = ({ onAgree, onCancel }: SayoConsentDialogProps)
     return () => dialog?.close();
   }, []);
 
-  /** Esc：ブラウザに閉じさせず、呼び出し側の取り消しに任せる（描く・外すを SayoProvider に揃える） */
+  /** 背景の無効化を解除してから、呼び出し側が元のボタンへフォーカスを戻す */
+  const cancel = () => {
+    dialogRef.current?.close();
+    onCancel();
+  };
+
+  /** Esc でも閉じる順序をそろえる */
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     e.preventDefault();
-    onCancel();
+    cancel();
   };
 
   /** 背景（::backdrop）のクリック：クリックの対象が <dialog> 自身なら、中身の外を押したとき */
   const handleBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
-    if (e.target === e.currentTarget) onCancel();
+    if (e.target === e.currentTarget) cancel();
   };
 
   return (
@@ -62,7 +68,7 @@ export const SayoConsentDialog = ({ onAgree, onCancel }: SayoConsentDialogProps)
             <p className='sayoConsentDialog__label'>{t(messages, ['label'], locale)}</p>
             <h2 className='sayoConsentDialog__title' id={titleId}>{t(messages, ['title'], locale)}</h2>
           </div>
-          <button type='button' className='sayoConsentDialog__close' onClick={onCancel} aria-label={t(messages, ['close'], locale)}>✕</button>
+          <button type='button' className='sayoConsentDialog__close' onClick={cancel} aria-label={t(messages, ['close'], locale)}>✕</button>
         </header>
         <div className='sayoConsentDialog__scroll'>
           <p className='sayoConsentDialog__lead'>{t(messages, ['lead'], locale)}</p>
@@ -72,7 +78,7 @@ export const SayoConsentDialog = ({ onAgree, onCancel }: SayoConsentDialogProps)
           </section>
         </div>
         <footer className='sayoConsentDialog__foot'>
-          <SayoConsentActions checked={checked} onCheckedChange={setChecked} onAgree={onAgree} onCancel={onCancel} autoFocus />
+          <SayoConsentActions checked={checked} onCheckedChange={setChecked} onAgree={onAgree} onCancel={cancel} />
         </footer>
       </div>
     </dialog>
