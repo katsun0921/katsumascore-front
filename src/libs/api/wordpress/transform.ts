@@ -5,6 +5,7 @@ import type { Post } from "@/types/post";
 import { WPPostSchema } from "./schema";
 import type { ParsedWPPost } from "./schema";
 import { detectLang } from "./lang";
+import { pickSizedImageUrl } from "./imageSizes";
 import { getPostUrl, resolvePostType } from "@/libs/route";
 import { extractYoutubeVideoId } from "@/libs/buildPostDetailFromWp/youtube";
 
@@ -197,9 +198,17 @@ export const extractFranchiseTermsFromParsedWp = (wp: ParsedWPPost): FranchiseTe
   return out;
 };
 
+/** カード用縮小画像の最小幅（px）。TOP のカードは CSS 幅 160px で、DPR 3 の端末まで足りる幅。 */
+const IMAGE_SMALL_MIN_WIDTH = 480;
+/** ヒーロー用縮小画像の最小幅（px）。スマホの全幅背景（約 412px × DPR 1.75）を満たす幅。 */
+const IMAGE_MEDIUM_MIN_WIDTH = 768;
+
 /** パース済み WP 投稿をアプリの `Post`（`content` 含む）へ変換する。 */
 const mapParsedWPPostToPost = (wp: ParsedWPPost): Post & { content: string } => {
-  const image = wp._embedded?.["wp:featuredmedia"]?.[0]?.source_url ?? null;
+  const featuredMedia = wp._embedded?.["wp:featuredmedia"]?.[0];
+  const image = featuredMedia?.source_url ?? null;
+  const imageSmall = pickSizedImageUrl(featuredMedia, IMAGE_SMALL_MIN_WIDTH);
+  const imageMedium = pickSizedImageUrl(featuredMedia, IMAGE_MEDIUM_MIN_WIDTH);
   const terms = wp._embedded?.["wp:term"];
   const categories = Array.isArray(terms) ? terms[0] : undefined;
   const category = categories?.[0]?.name;
@@ -237,6 +246,8 @@ const mapParsedWPPostToPost = (wp: ParsedWPPost): Post & { content: string } => 
     excerpt: stripHtml(wp.excerpt.rendered),
     content: wp.content.rendered,
     image: image ?? null,
+    ...(imageSmall !== undefined ? { imageSmall } : {}),
+    ...(imageMedium !== undefined ? { imageMedium } : {}),
     publishedAt: wp.date.slice(0, 10),
     updatedAt: (wp.modified ?? wp.date).slice(0, 10),
     lang,

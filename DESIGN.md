@@ -95,6 +95,7 @@ typography:
   fallbacks:
     sans: ["system-ui", "sans-serif"]
     serif: ["serif"]
+  # 使える太さはこの3つのみ（600・900 は使わず 700 に統一。AGENTS.md「font-weight は3段階」）
   weights:
     regular: 400
     medium: 500
@@ -280,6 +281,8 @@ Score コンポーネントはサイトで最も目立つ要素であり、専�
 ### 基本方針
 
 Typography は**役割**と**言語**で管理する。コンポーネント内に `font-family` を直書きしない。
+
+共通書体は `--webfont-*` 変数を経由して `globals.css` のトークンから参照する。Inter は `src/pages/_app.tsx` の `next/font` で自己ホストする。日本語の共通書体（Noto Sans JP / Kaisei Tokumin）は `next/font` を使わず、`src/pages/_document.tsx` がスクリプトで追加する `<link>` で Google Fonts から読み込む。`next/font` では文字範囲ごとの `@font-face`（2書体で約370件）が表示を止める共通 CSS に入るため。届くまでは `globals.css` の寸法合わせ済みフォールバック書体で表示する。CSS の `@import` や HTML に直接書いた `<link>` は表示を止めるため使わない。Rampart One と Yusei Magic は `src/styles/postAccentFonts.ts` で定義し、映画・ドラマ・アニメの記事ルートの表示領域に適用する。Storybook は `.storybook/preview-head.html` から同じ書体を読み込む。
 
 ### 日本語フォント
 

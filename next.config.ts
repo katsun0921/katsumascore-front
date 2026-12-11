@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { NORMALIZE_VERSION } from './src/libs/cache/version'
+import { MEDIA_DEVICE_SIZES, MEDIA_IMAGE_SIZES } from './src/libs/media/imageWidths'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -8,9 +9,12 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 1, staticGenerationMaxConcurrency: 4 },
   images: {
     // 画像は `/media/*`（api/media）経由で配信し、cms のホスト名を公開側へ出さない。
-    // OpenNext は env.IMAGES 未設定だと原画像をそのまま返すだけで、相対URLは静的アセットからしか取れないため、
-    // `/_next/image` を通さず src をそのまま使う。
-    unoptimized: true,
+    // OpenNext の `/_next/image` は相対URLを静的アセットからしか取れず `/media/*` を扱えないため使わない。
+    // 代わりにカスタムローダーが `/media/*?w=<幅>` を srcset に並べ、api/media が Cloudflare Images で縮小する。
+    loader: 'custom',
+    loaderFile: './src/libs/media/imageLoader.ts',
+    deviceSizes: [...MEDIA_DEVICE_SIZES],
+    imageSizes: [...MEDIA_IMAGE_SIZES],
   },
   async rewrites() {
     // `/media/<path>` → `pages/api/media/[...path].ts`（i18n の接頭辞は付けない）

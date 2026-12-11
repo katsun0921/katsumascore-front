@@ -64,6 +64,20 @@ paths:
 ❌ Tokenにない値を arbitrary value で逃がさない  
 ❌ `globals.css` にクラスセレクター（`.foo { }`）を書かない → コンポーネントのSCSSに書く
 
+## font-weight は3段階（必須）
+
+使える太さは **400（normal）/ 500（medium）/ 700（bold）** の3つだけとする。600・900 など中間や極端な太さは使わず、700 に統一する。
+
+| 指定方法 | 400 | 500 | 700 |
+|---|---|---|---|
+| Tailwind | `font-normal` | `font-medium` | `font-bold` |
+| SCSS | `400` / `normal` | `500` / `var(--font-weight-medium)` | `700` / `bold` / `var(--font-weight-bold)` |
+
+- 理由: 見出しの Kaisei Tokumin は可変フォントが無く、太さ1種類ごとに全ページ共通の CSS が約31KB（圧縮後）増えて表示を遅らせるため、400 / 700 だけを読み込む。本文・UI の Noto Sans JP / Inter は可変フォントで、どの太さも指定どおりに表示される。600 や 900 を使うと、書体によって 700 になったりならなかったりして見た目がそろわない
+- `font-semibold` / `font-extrabold` / `font-black` / `font-[600]`、`font-weight: 600` などは使わない
+- 新しい太さが必要になったら、`src/pages/_app.tsx` の next/font の指定（Kaisei Tokumin の `weight`）と、CSS の増加量を確認してから決める
+- 検査: TSX は ESLint `katsumascore-ui/no-unsupported-font-weight`、SCSS は stylelint `declaration-property-value-allowed-list` でエラーにする
+
 ## Typography同期ルール（必須）
 
 `globals.css` のトークンを追加・削除・変更したら、`src/components/typography/Typography/Typography.tsx` の対応するデータ配列を必ず同期する：

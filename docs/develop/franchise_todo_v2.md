@@ -60,7 +60,7 @@
 - [ ] `components/franchise/FranchiseHero.tsx`
 - [ ] `components/franchise/FranchiseTimeline.tsx`
 - [ ] `components/franchise/FranchiseHighlights.tsx`
-- [ ] `components/franchise/FranchisePostList.tsx`
+- [x] ~~`components/franchise/FranchisePostList.tsx`~~ → `FranchiseTemplate` の作品一覧 + `FranchiseScoreRanking` に分割
 - [ ] `components/franchise/FranchiseCTA.tsx`
 
 ### 6. スタイル

@@ -6,7 +6,7 @@ import { SayoChoice } from '@/components/ui-parts/SayoChoice';
 import { SayoNovelWindow } from '@/components/ui-section/SayoNovelWindow';
 import { SayoShelf } from '@/components/ui-section/SayoShelf';
 import { SayoPausedNotice } from '@/components/ui-section/SayoPausedNotice';
-import { useSayo } from '@/components/features/sayo/useSayo';
+import { blocksCountedActions, useSayo } from '@/components/features/sayo/useSayo';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { useNovelTalk } from './useNovelTalk';
@@ -99,7 +99,7 @@ export const SayoNovelStage = () => {
 
       <div className='sayoNovelStage__bottom'>
         <div className='sayoNovelStage__inner'>
-          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 ? sayo.talkAbout : undefined} />
+          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 && !blocksCountedActions(sayo.block) ? sayo.talkAbout : undefined} />
           <SayoNovelWindow
             speaker={talk.speaker}
             spoiler={talk.spoiler}
@@ -114,7 +114,7 @@ export const SayoNovelStage = () => {
               {talk.system === 'error' && <button type='button' onClick={talk.retry}>{m(['system', 'retry'])}</button>}
             </p>
           )}
-          {llmBlocked && sayo.block && (
+          {llmBlocked && sayo.block && talk.system !== 'session' && (
             <SayoPausedNotice
               reason={sayo.block}
               tone='dark'
@@ -123,8 +123,8 @@ export const SayoNovelStage = () => {
             />
           )}
           <div className='sayoNovelStage__choices'>
-            {/* 残り0回では候補ボタンも止める（回数に数えるため）。停止中・受付終了のときは候補ボタンだけ使える */}
-            {talk.choices.filter((c) => sayo.block !== 'limit' && (c.kind === 'mood' || !llmBlocked)).map((c) => (
+            {/* 残り0回・未参加では候補ボタンも止める（回数に数えるため）。停止中・受付終了のときは候補ボタンだけ使える */}
+            {talk.choices.filter((c) => !blocksCountedActions(sayo.block) && (c.kind === 'mood' || !llmBlocked)).map((c) => (
               <SayoChoice key={c.message} label={c.label} onClick={() => void talk.send(c)} disabled={talk.busy} />
             ))}
           </div>

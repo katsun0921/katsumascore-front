@@ -9,6 +9,10 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // /media/* の画像縮小（src/libs/media/resizeMediaImage.ts）。月5,000件の変換までは無料
+  "images": {
+    "binding": "IMAGES"
+  },
   "vars": {
     "NEXT_PUBLIC_WP_BASE_URL": "https://katsumascore.blog",
     "NEXT_PUBLIC_SITE_URL": "https://katsumascore.blog",

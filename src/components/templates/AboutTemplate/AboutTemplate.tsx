@@ -39,7 +39,7 @@ export const AboutTemplate = () => {
       <div data-component='AboutTemplate' className='bg-color-bg px-4 py-8 pb-12'>
         <Container className='max-w-3xl space-y-10'>
           <nav aria-label={t(messages, ['toc', 'title'], locale)} className='rounded-sm border border-color-border bg-color-bg p-4'>
-            <p className='text-sm font-semibold text-color-primary'>{t(messages, ['toc', 'title'], locale)}</p>
+            <p className='text-sm font-bold text-color-primary'>{t(messages, ['toc', 'title'], locale)}</p>
             <ol className='mt-3 list-decimal space-y-2 pl-5 text-sm text-color-secondary'>
               {SECTION_IDS.map((id) => (
                 <li key={id}>
@@ -52,7 +52,7 @@ export const AboutTemplate = () => {
           </nav>
 
           <section id='section-greeting' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'greeting', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>
@@ -64,7 +64,7 @@ export const AboutTemplate = () => {
           </section>
 
           <section id='section-policy' className='scroll-mt-8 space-y-3'>
-            <h2 className='text-lg font-semibold text-color-primary'>
+            <h2 className='text-lg font-bold text-color-primary'>
               {t(messages, ['sections', 'policy', 'title'], locale)}
             </h2>
             <p className='text-sm leading-relaxed text-color-secondary'>{t(messages, ['sections', 'policy', 'p1'], locale)}</p>
@@ -78,7 +78,7 @@ export const AboutTemplate = () => {
 
           <div className='overflow-x-auto rounded-sm border border-color-border'>
             <table className='w-full min-w-[280px] border-collapse text-left text-sm text-color-secondary'>
-              <caption className='border-b border-color-border bg-color-bg px-4 py-3 text-left text-sm font-semibold text-color-primary'>
+              <caption className='border-b border-color-border bg-color-bg px-4 py-3 text-left text-sm font-bold text-color-primary'>
                 {t(messages, ['sections', 'table', 'caption'], locale)}
               </caption>
               <tbody>

@@ -49,7 +49,7 @@ export const All: Story = {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px' }}>
             <Icon width='24' height='24' fill={fill} />
           </div>
-          <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, fontFamily: 'monospace' }}>{name}</p>
+          <p style={{ margin: 0, fontSize: '13px', fontWeight: 700, fontFamily: 'monospace' }}>{name}</p>
           <p style={{ margin: 0, fontSize: '11px', color: '#6b7280', textAlign: 'center' }}>{usage}</p>
         </div>
       ))}

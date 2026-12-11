@@ -1,32 +1,32 @@
 # サヨ（AI映画店主）UI Todo（案G）
 
-2026-11-23時点。この表がフロント側の作業一覧（旧版を置き換えた）。正は[phases.md](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/phases.md)の1c-2（G1〜G10）と[フロント実装手順書](sayo_chat_front_guide.md)（正本はai-chatの`docs/front-implementation-guide.md`）。食い違ったらそちらを優先し、この文書を直す。
+2026-12-11更新。全体計画は[phases.md](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/phases.md)の1c-2（G1〜G10）、受け入れ条件は[フロント実装手順書](sayo_chat_front_guide.md)を参照する。手順書の正本はai-chatの`docs/front-implementation-guide.md`。初回同意（G11）は[フロント仕様](sayo_chat_spec.md)の§3.1を参照する。
 
 ## 前提
 
 - UIは案G：TOP・リストのカードの「要約」と「何を観ようか迷ったら」から要約モーダルを開き、「詳しく知りたい」でノベル風の全画面に切り替える。仕様は[`sayo_chat_spec.md`](sayo_chat_spec.md)。
-- G1（部品とStorybook）は[#298](https://github.com/katsun0921/katsumascore-front/pull/298)でマージ済み。残りはG2〜G10。
-- **ai-chat側のAPI追加（`GET /api/chat/join`・`GET /api/chat/session`・要約`POST`・候補`POST`・`articleId`）は未実装**。本番に出るまで、フロントは`NEXT_PUBLIC_CHAT_MOCK=1`のモックで作る。ローカルの`next dev`からは`Origin`が合わず実APIに届かない。
+- G1（部品とStorybook）は[#298](https://github.com/katsun0921/katsumascore-front/pull/298)で実装済み。G2・G6・G7・G11の進捗は下の作業一覧を参照する。
+- ローカルでは[開発者ツール](dev_tools_box.md)の「UI確認（mock）」を使う。実APIとの接続はG10で確認する。
 - `src/pages/api`に`chat`は作らない（`/api/chat/*`はRouteでai-chatのWorkerに先に届く）。
 
 ## 決まっていること（作り直さない）
 
 - 合言葉の入力欄は出さない。middlewareも作らない。参加URL（`/api/chat/join#key=…`）はai-chat側のページが受け、ブラウザが`POST /api/chat/session`を呼んでCookie（`ks_chat`、HttpOnly）を設定し、`/ja`へ移る。フロントは合言葉を持たない・保存しない。
 - 参加済みかどうかは`GET /api/chat/session`（`{joined, remaining}`。`fetch`は`cache: 'no-store'`）で確かめる。参加していない間は、要約・候補ボタンと「詳しく知りたい」を無効にして案内文を出し、通信しない。
-- 要約・候補は`POST`で、フロントが`requestId`を発行する。再試行は同じ`requestId`。成功応答の`remaining`を表示に使う。
+- 参加済みで現行版の規約に未同意なら、要約・候補・自由入力の操作を保留し、同意後に実行する。同意前に利用回数を数える通信を始めない。
+- 要約・候補は`POST`で、フロントが`requestId`を発行する。同じリクエストを再試行する場合は、同じ`requestId`を使う。成功応答の`remaining`を表示に使う。
 - 数え方：要約は新たに取得して成功するたびに1回（開いている間は再利用。閉じて開き直す・再読み込みで取り直せば1回）。候補は押して成功するたびに1回（同じ条件の押し直しも数える。取得済みの再表示は0回）。「詳しく知りたい」の画面遷移は0回。ノベルの自由入力は`/message`の成功1往復で1回。0件・失敗・承認済み要約なしは0回。
 - 上限：全アバター合算でsid30回・IP60回/JST日。`429 limit_user`は残り0。
 - 止める範囲：`paused`・`health.enabled: false`は、LLMを使う操作（自由入力など）だけ止める。残り0は、回数を数える操作すべてを止める。要約・候補は`/health.enabled`だけで止めず、APIの応答に合わせる（`503 disabled`で止まる。LLMの日次予算切れだけなら、枠に空きがある限り使える）。
 - `session_expired`は理由を区別しない。自動の再送はしない。「参加URLをもう一度開いてください」と案内し、ボタンを無効にする。
 
-## 作業（G2〜G10）
+## 作業（G2〜G11）
 
 ### 1. G2 #298の直し
 
-- 表情は`MessageResponse`の`expression`を使う（`thinking`だけ画面で決める）。`SayoMessageResult`に`expression`を足し、`expressionFor`（記事の有無と`status`で決めている）をやめる。
-- 参加確認と無効表示：`SayoClient`に参加確認を足す。止める理由に「未参加」を加え、案内文を出す（通信しない）。
-- 要約の混在・映画リストの範囲：#298の`g-summary-novel-review-instructions.md`の未確認分を確かめる。
-- 済：ネタバレの履歴（伏せ表示と開示）。
+- [#310](https://github.com/katsun0921/katsumascore-front/pull/310)で表情を`MessageResponse.expression`に揃えた。送信待ちの`thinking`は画面で表示する。
+- #310で`SayoClient`に参加確認を追加した。未参加と参加確認失敗時は、案内を出して操作を無効にする。
+- #310で要約の混在と映画リストの範囲をコード上で確認した。ネタバレの履歴（伏せ表示と開示）は#298で実装済み。
 
 ### 2. G4 本番の`SayoClient`
 
@@ -36,8 +36,8 @@
 
 ### 3. G6 ローカル確認用のモック
 
-- `NEXT_PUBLIC_CHAT_MOCK=1`のときだけ、本番の`SayoClient`の代わりに架空の応答を返す。手順書2.4の全`status`と、未参加・残り0・`503 disabled`を返せるようにする。本番のビルドで有効にならないこと。
-- Storybook用の`sayoMockClient`はある。切り替えの仕組みを足す。
+- #310で[開発者ツール](dev_tools_box.md)とサヨのモックシナリオを実装した。開発サーバーの既定はモックで、本番では`useSayoClient`が本番用クライアントを選ぶ。API疎通確認はG10で有効にする。
+- 本番ビルドのバンドルにモック用コードが含まれないことを確認する。
 
 ### 4. G3 会話ログと書き出し
 
@@ -48,8 +48,8 @@
 ### 5. G7 状態管理の確かめ
 
 - 二重送信の防止、古い応答を捨てる、受付停止と残り0の分離は済。
-- 残り：`session_expired`の文が旧「もう一度送ってください」のまま。参加URLの開き直しの案内に直す。
-- 要約・候補に`requestId`と`remaining`の扱いを入れる。
+- #310で`session_expired`後の送信を止め、参加URLの開き直しを案内するようにした。期限切れ後の「要約に戻る」の文言を、一覧に戻る動きに揃える。
+- 要約・候補の実APIでの`requestId`と`remaining`の扱いをG4とあわせて確認する。
 
 ### 6. G9 テスト
 
@@ -69,17 +69,24 @@
 ### 9. G10 本番での疎通確認（最後）
 
 - 手順書5章のV1〜V8を、TOP・リストで確かめる。
+- G4の本番用クライアントを用意し、ローカルから実APIへ接続する経路を決めてから、開発者ツールのAPIモードを有効にする。手順は[開発者ツールの文書](dev_tools_box.md)の9章を参照する。
 - 前提：フロントのデプロイ、ai-chatのAPI追加の本番反映、承認済み要約のデータが本番の索引にあること、参加専用ページ`/api/chat/join`が本番にあること。どれかが欠けるとV3と要約・候補を確かめられない。
 - V7（間違った鍵）は、IPの失敗回数が増える（1日10回で締め出し）ので1〜2回にとどめる。
 
+### 10. G11 初回の利用規約への同意
+
+- [#311](https://github.com/katsun0921/katsumascore-front/pull/311)で、規約を折りたたむ`SayoConsentModal`と、規約を最初から表示する`SayoConsentDialog`を実装した。組み込み時の採用パターンは未決。
+- 同意時は`localStorage`の`katsumascore:sayo-consent`に規約の版だけを保存する。保存先が使えない場合は、そのページを開いている間だけメモリに保持する。同意操作で合言葉は発行しない。
+- 限定公開の参加専用ページでも同じ規約に同意してもらう。ai-chat側の参加ページと規約の文面・版・保存キーを揃え、参加時に同意済みならTOP・リストでは再表示しない。詳細は[フロント仕様](sayo_chat_spec.md)の§3.1。
+
 ## 進め方の目安
 
-1. G2・G4・G6（型と呼び出しとモックを先に揃える）
+1. G4・G6の残り（本番のクライアントと本番ビルドの確認）
 2. G3・G7・G9（モックで動かして試験する）
 3. G5・G8（組み込み。WP側は別PR）
 4. G10（ai-chatの本番反映のあと）
 
-ai-chat側の実装が終わるまで、G1〜G9はモックで進められる。ai-chat側のAPIの形（Schema）が決まったら、G4のzodを合わせる。
+ai-chat側のAPIが本番に反映されるまでは、フロントの表示・操作をモックで確認する。G4の実行時検証はai-chatのスキーマに揃える。テスターへの案内は、G3の書き出し、G10の疎通確認、シートへの貼り付け確認（V7c）が済んでから行う。
 
 ## やってはいけないこと
 
@@ -87,5 +94,6 @@ ai-chat側の実装が終わるまで、G1〜G9はモックで進められる。
 - `src/pages/api/chat`を作らない。middlewareを作らない。
 - `/health.enabled`だけで要約・候補を止めない。
 - 自動の再送・再試行をしない。
+- AIの回答をHTMLとして描画しない。APIの`status`から失敗の理由を推測して表示しない。
 - ページ本体のISR・キャッシュを変えない。
 - 人格・得意分野などの内部情報を表示や書き出しに出さない。

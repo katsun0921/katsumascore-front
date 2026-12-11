@@ -108,7 +108,7 @@
 | `GET /api/high-score` | `pages/api/high-score.ts` | 高スコア投稿取得 |
 | `GET /api/category-filter-posts` | `pages/api/category-filter-posts.ts` | カテゴリフィルタ投稿取得 |
 | `POST /api/revalidate` | `pages/api/revalidate.ts` | ISR Webhook（WordPress から呼び出し） |
-| `GET /media/*`（rewrite 先 `/api/media/*`） | `pages/api/media/[...path].ts` | WP の画像（`/wp-content/uploads/`）を `X-Origin-Secret` 付きで取得して返す。cms のホスト名を公開側へ出さない。画像拡張子・安全なパスのみ許可 |
+| `GET /media/*`（rewrite 先 `/api/media/*`） | `pages/api/media/[...path].ts` | WP の画像（`/wp-content/uploads/`）を `X-Origin-Secret` 付きで取得して返す。cms のホスト名を公開側へ出さない。画像拡張子・安全なパスのみ許可。`?w=<幅>`（許可幅のみ）があれば Cloudflare Images バインディングで WebP に縮小して返す（縮小不可時は原画像） |
 
 ---
 
@@ -201,11 +201,13 @@ props でデータを受け取る。読み取り専用 hooks（`useLocale` な�
 | `SayoAskBox` | `components/ui-section/SayoAskBox` | サヨ：「何を観ようか迷ったら」の入口（候補ボタン・自由入力） |
 | `SayoSummary` | `components/ui-section/SayoSummary` | サヨ：承認済み要約の表示 |
 | `SayoSearchResults` | `components/ui-section/SayoSearchResults` | サヨ：探した結果の作品一覧 |
-| `SayoPausedNotice` | `components/ui-section/SayoPausedNotice` | サヨ：停止中・上限の案内 |
+| `SayoPausedNotice` | `components/ui-section/SayoPausedNotice` | サヨ：停止中・上限・未参加の案内 |
+| `SayoConsentTerms` | `components/ui-section/SayoConsentTerms` | サヨ：利用規約の項目（番号つきの一覧。折りたたみは同意画面の側） |
+| `SayoConsentActions` | `components/ui-section/SayoConsentActions` | サヨ：同意画面の下部（同意のチェックボックス・「今はやめる」「同意して始める」） |
 | `SayoNovelWindow` | `components/ui-section/SayoNovelWindow` | サヨ：ノベル画面のメッセージウィンドウ |
 | `SayoShelf` | `components/ui-section/SayoShelf` | サヨ：ノベル画面の「棚」（作品カード列） |
 
-### 3.5 features（ロジック・26 コンポーネント）
+### 3.5 features（ロジック・35 コンポーネント）
 
 hooks / state 使用可。データ取得・整形を担当。
 
@@ -235,12 +237,17 @@ hooks / state 使用可。データ取得・整形を担当。
 | `StreamingVod` | `components/features/StreamingVod` | ストリーミング配信（ロジック） |
 | `VodMenu` | `components/features/VodMenu` | VOD メニュー |
 | `SeoHead` | `components/features/seo/SeoHead` | SEO 用 `<head>` メタタグ |
-| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：フラグ・残り回数・モーダル／ノベル画面の状態（Storybook で実装中。ページ未組み込み） |
+| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：表示フラグ・参加状態・初回同意・残り回数を管理し、要約や会話を開く（Storybook で実装中。ページ未組み込み） |
 | `SayoGate` | `components/features/sayo/SayoGate` | サヨ：表示してよいときだけ children を描く |
 | `SayoCardAction` | `components/features/sayo/SayoCardAction` | サヨ：カードの action スロットに渡す「要約」ボタン |
 | `SayoEntry` | `components/features/sayo/SayoEntry` | サヨ：入口（SayoAskBox を Provider につなぐ） |
 | `SayoSummaryModal` | `components/features/sayo/SayoSummaryModal` | サヨ：要約・探した結果のモーダル |
 | `SayoNovelStage` | `components/features/sayo/SayoNovelStage` | サヨ：「詳しく知りたい」で開くノベル風の画面 |
+| `SayoConsentModal` | `components/features/sayo/SayoConsentModal` | サヨ：はじめて使う人への利用規約の同意画面（`<details>` のパターン。規約を折りたたむ。`SayoProvider` の既定） |
+| `SayoConsentDialog` | `components/features/sayo/SayoConsentDialog` | サヨ：はじめて使う人への利用規約の同意画面（`<dialog>` のパターン。`showModal()` で開き、規約を全文表示） |
+| `DevToolsBox` | `components/features/devtools/DevToolsBox` | 開発者ツール（ローカル確認用。開発サーバーのときだけ `_app` から読み込む）。DEV ボタンとパネルのタブ。パネルの一覧は `DevToolsBox.config.ts` |
+| `DevToolsChoice` | `components/features/devtools/DevToolsChoice` | 開発者ツール：選択肢から1つ選ぶ部品（ラジオ／プルダウン） |
+| `SayoDevPanel` | `components/features/devtools/SayoDevPanel` | 開発者ツールのサヨ用パネル：データ源（UI確認のmock／API疎通確認）とUI確認シナリオを選ぶ |
 
 ### 3.6 templates（画面構造・12 テンプレート）
 
@@ -252,7 +259,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `HomeTemplate` | `components/templates/HomeTemplate` | ホームページ |
 | `ListTemplate` | `components/templates/ListTemplate` | 映画 / アニメ / ドラマ / 劇場公開中 一覧（`filterOptionRows` でチップの行構成、`categoryLabel` でキッカーを差し替え可） |
 | `PostDetail` | `components/templates/PostDetail` | 記事詳細 |
-| `FranchiseTemplate` | `components/templates/FranchiseTemplate` | フランチャイズ詳細（Hero / CTA / Highlights / PostList / Timeline） |
+| `FranchiseTemplate` | `components/templates/FranchiseTemplate` | フランチャイズ詳細（Hero / CTA / Highlights / 作品一覧（種別ごとの見出し + `PostCardGrid`）/ スコア比較（`FranchiseScoreRanking`）/ Timeline） |
 | `PersonTemplate` | `components/templates/PersonTemplate` | 人物詳細（映画をもっと楽しむための人物ページ: 基本情報 / 編集部解説 / 人物の魅力 / キャリア / 作風・演技・演出（+得意ジャンル+映画界での位置づけ） / 代表作品 / おすすめ作品 / 出演・監督作品 / FAQ） |
 | `AboutTemplate` | `components/templates/AboutTemplate` | About ページ |
 | `CompanyTemplate` | `components/templates/CompanyTemplate` | 企業ページ |
@@ -273,6 +280,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `transport.ts` | WP 通信の共通入口 `wpFetch`。ビルド中（`WP_SSG_BUILD=1`）だけ同時4件制限・30秒タイムアウト・最大3回再試行・同一URL応答の共有を行う。実行時は呼び出し元の `signal` に従う。`WP_BUILD_TOKEN` 設定時は WP の REST 配下にだけ `x-build-token` を付与。`isStrictWpBuild` はトークン登録済みビルドで取得失敗を致命的にする判定。`WP_ORIGIN_SECRET` 設定時は `X-Origin-Secret` も付与し、JSON応答中の画像URLを `/media/` へ書き換える |
 | `originSecret.ts` | `withOriginSecret`。`WP_ORIGIN_SECRET`（Workers の secret）がある環境だけ `X-Origin-Secret` を付ける。Worker から同一ゾーンの cms を取る通信には Cloudflare の Transform Rule が効かないため、アプリ側から送る |
 | `mediaUrl.ts` | `rewriteMediaUrls`（WP応答JSON中の画像URLを `{NEXT_PUBLIC_SITE_URL}/media/` へ書き換え。`\/` エスケープ形も対応）、`toUploadsPath`（`/media/*` のパス検証）、`getMediaBaseUrl` |
+| `imageSizes.ts` | `pickSizedImageUrl`。アイキャッチの `media_details.sizes` から、必要な幅以上で最小の縮小画像URLを選ぶ（トリミング済みサイズは除外）。`images.unoptimized` のため Next.js では縮小されず、`transform.ts` が `Post.imageSmall`（幅480px以上・カード用）/ `Post.imageMedium`（幅768px以上・ヒーロー用）に入れる。TOP（`homeStaticProps.ts`）のカードとヒーローで使用 |
 | `responseCache.ts` | ビルド中の WP 応答キャッシュ（既定 256MiB 上限・成功応答のみ・メモリのみ） |
 | `staticPaths.ts` | 詳細 SSG のパス列挙（`makeDetailStaticPaths` / `makePostStaticPaths` / `seasonalDetailStaticPaths`）。`X-WP-TotalPages` で全件取得し、件数不一致はトークン登録済みビルドで中止。`formatVodSnapshotDate` は生成時の JST 日付（YYYY-MM-DD） |
 | `vodServices.ts` | `toVodServices`。ACF フィールド名 → `VodService` の純粋変換（ブラウザからも参照するため通信モジュールから分離） |
@@ -348,6 +356,9 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------------|------|
 | `homeStaticProps.ts` | ホームページ静的 props 生成 |
 | `sayoAssets.ts` | サヨの立ち絵・顔アイコンの場所 |
+| `sayoConsent.ts` | サヨの利用規約への同意を localStorage に保存・読み込み（規約の版だけを保存。使えないときはメモリ） |
+| `focusTrap.ts` | モーダル内に Tab のフォーカスを閉じ込める（サヨの要約モーダル・同意画面） |
+| `devtools/devToolsStore.ts` | 開発者ツールの設定ストア（`localStorage`）。開発サーバー以外では保存値を読み書きせず、常に既定値を返す |
 | `releaseWorks.ts` | 週次まとめ記事（theater_release / vod_release）本文から作品リストを抽出 |
 | `getStaticGenres.ts` | ジャンル静的パス生成 |
 | `listFilters.ts` | リストフィルタロジック |
@@ -372,6 +383,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `ranking.ts` (utils) | スコア → ランク変換（`getScoreRank`: 1〜5 → C/B/A/S/SS） |
 | `theaterListItemToPost.ts` (utils) | `/v1/theater-list` のレスポンス1件を表示用 `Post` へ変換 |
 | `toSerializableValue.ts` (utils) | `getStaticProps` 用シリアライズ変換 |
+| `franchisePosts.ts` | `groupFranchisePostsByType` / `rankFranchisePostsByScore` — フランチャイズ詳細の作品一覧を種別（映画・アニメ・ドラマ）ごとに分け、スコア比較用にスコア順へ並べる |
+| `actorWorks.ts` | `fetchActorWorks` — キャストの出演作品を `/api/actor-works` 経由で取得（コンポーネントから直接 fetch しないための窓口） |
 
 ### 4.5 キャッシュ（`src/libs/cache/`）
 
@@ -379,6 +392,14 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------|------|
 | `version.ts` | キャッシュバージョン管理 |
 | `prerenderedPagesCache.ts` | OpenNext R2 キャッシュの互換層。Next 16.3 以降の Pages 実行時キーで miss したとき、ビルド時のパスキーへフォールバックする（`open-next.config.ts` で使用） |
+
+### 4.6 画像配信（`src/libs/media/`）
+
+| ファイル | 内容 |
+|---------|------|
+| `imageWidths.ts` | 縮小を許可する幅（`MEDIA_DEVICE_SIZES` / `MEDIA_IMAGE_SIZES`。`next.config` の `deviceSizes` / `imageSizes` と共通）と `parseMediaWidth`（クエリ `w` の検証） |
+| `imageLoader.ts` | `next/image` のカスタムローダー（`images.loaderFile`）。自サイトの `/media/*` にだけ `?w=<幅>` を付ける。静的画像・外部画像は URL を変えない |
+| `resizeMediaImage.ts` | `resizeMediaImage`。`/api/media` で Cloudflare Images バインディング（`env.IMAGES`）により WebP（品質75）へ縮小。変換不要と変換不可を区別し、変換不可時の原画像は `no-store` で返す |
 
 ---
 
@@ -392,6 +413,9 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `useCategoryFilterPosts` | `src/libs/useCategoryFilterPosts.ts` | カテゴリフィルタ投稿取得 |
 | `useCategoryPagedPosts` | `src/libs/useCategoryPagedPosts.ts` | カテゴリページド投稿取得 |
 | `useLocale` | `src/i18n/provider.tsx` | 現在のロケール取得 |
+| `useSayoConsent` | `src/components/features/sayo/useSayoConsent/` | サヨの利用規約に同意済みか（localStorage）と、同意の保存 |
+| `useDevChoice` | `src/hooks/useDevChoice.ts` | 開発者ツールの「選択肢から1つ選ぶ設定」の読み書き。本番では常に既定値 |
+| `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定。G8 で使う） |
 
 ---
 
@@ -403,7 +427,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `wordpress.ts` | WordPress REST API・ACF フィールド型 |
 | `franchise.ts` | `Franchise` 関連型 |
 | `search.ts` | `SearchResult`, `SearchDimension` |
-| `sayo.ts` | `SayoStatus`, `SayoSummary`, `SayoArticle`, `SayoClient` など（サヨUI） |
+| `sayo.ts` | `SayoStatus`, `SayoSummary`, `SayoArticle`, `SayoSession`, `SayoClient` など（サヨUI） |
+| `devtools.ts` | `DevToolsPanelDef`（開発者ツールのパネル） |
 | `css.d.ts` | CSS Module 型定義 |
 
 ---
@@ -514,3 +539,4 @@ Storybook toolbar（globe アイコン）で `ja` / `en` のリアルタイム�
 | TOP 劇場公開・VOD配信ハイライト | `docs/features/home_release_highlight.md` | 週次まとめ記事の本文からの作品リスト抽出・リンク解決仕様 |
 | サヨ（AI映画店主）UI | `docs/develop/sayo_chat_spec.md` | 案Gの実装仕様（CSR・WordPressの表示／停止フラグ・コンポーネント配置）。開発中 |
 | サヨ（AI映画店主）UI Todo | `docs/develop/sayo_chat_todo.md` | 案GのTodo（G1〜G10）と未決事項 |
+| 開発者ツール（ローカル確認用 Box） | `docs/develop/dev_tools_box.md` | UI確認（mock）／API疎通確認の切り替え、サヨのUI確認シナリオ、パネルの足し方（ABテスト等）、未決事項 |
