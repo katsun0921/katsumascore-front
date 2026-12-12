@@ -1,2 +1,2 @@
 export { HomeCardScrollList } from './HomeCardScrollList';
-export type { HomeCardScrollListProps } from './HomeCardScrollList.types';
+export type { HomeCardActionRenderer, HomeCardScrollListProps } from './HomeCardScrollList.types';

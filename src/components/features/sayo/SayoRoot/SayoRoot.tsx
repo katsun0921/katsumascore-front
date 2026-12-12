@@ -13,6 +13,9 @@ const SayoConnectedProvider = process.env.NODE_ENV === 'development'
   ? dynamic(() => import('@/components/features/sayo/SayoDevelopmentProvider').then((m) => m.SayoDevelopmentProvider), { ssr: false })
   : ProductionProvider;
 
+/** 表示オフの本番では、ページが入口やカードのスロットを用意する必要もない */
+export const canLoadSayo = SayoConnectedProvider !== null;
+
 /** ビルドで埋め込む表示・停止の設定。モックを使う開発時は開発者ツールの設定を使う */
 const sayoFlags = {
   enabled: process.env.NEXT_PUBLIC_SAYO_ENABLED === '1',
@@ -20,8 +23,8 @@ const sayoFlags = {
 };
 
 export type SayoRootProps = {
-  /** 候補ボタンの文言 */
-  chips: string[];
+  /** 候補ボタンの文言を差し替える場合に指定 */
+  chips?: string[];
   /** リストページのカテゴリ（TOPは未指定） */
   category?: string;
   /** ページ本体。サヨを出さないときも、そのまま描く */

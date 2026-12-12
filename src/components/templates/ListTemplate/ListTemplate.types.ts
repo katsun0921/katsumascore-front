@@ -1,9 +1,11 @@
-import type { FilterPost, Post } from '@/types/post';
+import type { FilterPost, Post, PostType } from '@/types/post';
 import type { FilterOption } from '@/components/features/Post/ListFilterBar/ListFilterBar.types';
 import type { SidebarProps } from '@/components/ui-layout/Sidebar';
 
 export type ListTemplateProps = {
   categoryName: string;
+  /** 日本語の映画・アニメ・ドラマのアーカイブのみでサヨを有効にする */
+  sayoPostType?: PostType;
   /** 見出し上のキッカー。既定は「カテゴリ」。一覧の性格が異なる場合に差し替える（例: 「上映中」）。 */
   categoryLabel?: string;
   categoryDescription?: string;

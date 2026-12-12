@@ -4,6 +4,7 @@ import { HomeHero } from '@/components/features/HomeHero';
 import { AdBanner } from '@/components/ui-section/AdBanner';
 import { HomeRanking } from '@/components/ui-home/HomeRanking';
 import { HomeCardScrollList } from '@/components/ui-home/HomeCardScrollList';
+import type { HomeCardActionRenderer } from '@/components/ui-home/HomeCardScrollList';
 import { HomeVodFinder } from '@/components/ui-home/HomeVodFinder';
 import { HomeReleaseHighlight } from '@/components/ui-home/HomeReleaseHighlight';
 import { HomeCuratedPosts } from '@/components/ui-home/HomeCuratedPosts';
@@ -12,15 +13,26 @@ import { HomeRecommend } from '@/components/ui-home/HomeRecommend';
 import { VodLegend } from '@/components/ui-section/VodLegend';
 import { HomeFeatured } from '@/components/ui-home/HomeFeatured';
 import { PageLayout } from '@/components/templates/PageLayout';
+import { SayoCardAction } from '@/components/features/sayo/SayoCardAction';
+import { SayoEntry } from '@/components/features/sayo/SayoEntry';
+import { SayoGate } from '@/components/features/sayo/SayoGate';
+import { SayoRoot, canLoadSayo } from '@/components/features/sayo/SayoRoot';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { messages } from './i18n';
 import type { HomeTemplateProps } from './HomeTemplate.types';
+
+const renderSayoCardAction: HomeCardActionRenderer = (post, group) => (
+  <SayoGate>
+    <SayoCardAction articleId={Number(post.id)} title={post.title} groupIds={group.map((item) => Number(item.id))} />
+  </SayoGate>
+);
+
 /**
  * DOM順はSPファースト。body（.homeTemplate__body）は SP / PC とも 1 列の縦積み。
  *
  * 表示順:
- *   Hero → 広告バナー（ja） → VOD バッジ凡例 → 劇場公開/VOD配信 最新情報 → 劇場公開中 → キュレーション枠 → Ranking → 最新レビュー
+ *   Hero → サヨの入口（ja・表示オン） → 広告バナー（ja） → VOD バッジ凡例 → 劇場公開/VOD配信 最新情報 → 劇場公開中 → キュレーション枠 → Ranking → 最新レビュー
  *   → 注目のアニメ → 高評価 → Recommend → 特集 → VOD
  *
  * ※ ショート動画セクション（HomeShorts）は一時的に非表示中。
@@ -45,11 +57,21 @@ export const HomeTemplate = ({
   vodReleaseHighlight,
 }: HomeTemplateProps) => {
   const locale = useLocale();
+  const showSayo = canLoadSayo && locale === 'ja';
+  const renderCardAction = showSayo ? renderSayoCardAction : undefined;
 
-  return (
+  const content = (
     <PageLayout>
     <div data-component='HomeTemplate' className='homeTemplate max-w-full min-w-0 overflow-x-hidden'>
       <HomeHero {...hero} />
+
+      {showSayo && (
+        <SayoGate>
+          <div className='mx-auto max-w-[var(--layout-width-content-max)] px-4 pt-6 md:px-8'>
+            <SayoEntry />
+          </div>
+        </SayoGate>
+      )}
 
       {locale === 'ja' && (
         <div className='relative z-10 w-full px-4 pt-10 pb-6 md:px-8'>
@@ -80,6 +102,7 @@ export const HomeTemplate = ({
               title={t(messages, ['cardScrollList', 'nowShowing'], locale)}
               posts={nowShowingPosts}
               seeAllHref={nowShowingSeeAllHref}
+              renderCardAction={renderCardAction}
             />
           </section>
         )}
@@ -93,6 +116,7 @@ export const HomeTemplate = ({
                 seeAllHref={collection.seeAllHref}
                 seeAllLabel={t(messages, ['curated', 'seeAll'], locale)}
                 posts={collection.posts}
+                renderCardAction={renderCardAction}
               />
             ) : (
               <HomeCuratedSeries
@@ -102,6 +126,7 @@ export const HomeTemplate = ({
                 seeAllLabel={t(messages, ['curated', 'seeAll'], locale)}
                 workCountTemplate={t(messages, ['curated', 'seriesWorkCount'], locale)}
                 items={collection.items}
+                renderCardAction={renderCardAction}
               />
             )}
           </section>
@@ -111,6 +136,7 @@ export const HomeTemplate = ({
           <HomeRanking
             title={t(messages, ['ranking', 'title'], locale)}
             posts={rankingPosts}
+            renderCardAction={renderCardAction}
           />
         </section>
 
@@ -119,6 +145,7 @@ export const HomeTemplate = ({
             title={t(messages, ['cardScrollList', 'latest'], locale)}
             posts={latestPosts}
             seeAllHref={latestSeeAllHref}
+            renderCardAction={renderCardAction}
           />
         </section>
 
@@ -138,6 +165,7 @@ export const HomeTemplate = ({
             title={t(messages, ['cardScrollList', 'anime'], locale)}
             posts={animePosts}
             seeAllHref={animeArchiveHref}
+            renderCardAction={renderCardAction}
           />
         </section>
 
@@ -146,6 +174,7 @@ export const HomeTemplate = ({
             title={t(messages, ['cardScrollList', 'highScore'], locale)}
             posts={highScorePosts}
             icon='star'
+            renderCardAction={renderCardAction}
           />
         </section>
 
@@ -154,6 +183,7 @@ export const HomeTemplate = ({
             title={t(messages, ['recommend', 'title'], locale)}
             seeAllLabel={t(messages, ['recommend', 'seeAll'], locale)}
             blocks={recommendBlocks}
+            renderCardAction={renderCardAction}
           />
         </section>
 
@@ -172,4 +202,5 @@ export const HomeTemplate = ({
     </div>
     </PageLayout>
   );
+  return showSayo ? <SayoRoot>{content}</SayoRoot> : content;
 };

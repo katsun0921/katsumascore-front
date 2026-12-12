@@ -8,6 +8,7 @@ export const HomeCardScrollList = ({
   posts,
   seeAllHref,
   icon,
+  renderCardAction,
 }: HomeCardScrollListProps) => {
   return (
     <section data-component='HomeCardScrollList' className='homeCardScrollList'>
@@ -37,7 +38,7 @@ export const HomeCardScrollList = ({
 
       <div className='homeCardScrollList__track'>
         {posts.map((post) => (
-          <HomeCard key={post.id} post={post} />
+          <HomeCard key={post.id} post={post} action={renderCardAction?.(post, posts)} />
         ))}
       </div>
     </section>

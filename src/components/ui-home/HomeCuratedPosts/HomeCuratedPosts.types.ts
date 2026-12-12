@@ -1,4 +1,5 @@
 import type { Post } from '@/types/post';
+import type { HomeCardActionRenderer } from '@/components/ui-home/HomeCardScrollList';
 
 export type HomeCuratedPostsProps = {
   label: string;
@@ -8,4 +9,5 @@ export type HomeCuratedPostsProps = {
   seeAllHref: string | null;
   seeAllLabel: string;
   posts: Post[];
+  renderCardAction?: HomeCardActionRenderer;
 };

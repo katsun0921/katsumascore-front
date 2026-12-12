@@ -237,7 +237,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `StreamingVod` | `components/features/StreamingVod` | ストリーミング配信（ロジック） |
 | `VodMenu` | `components/features/VodMenu` | VOD メニュー |
 | `SeoHead` | `components/features/seo/SeoHead` | SEO 用 `<head>` メタタグ |
-| `SayoRoot` | `components/features/sayo/SayoRoot` | サヨ：表示・停止の環境変数（`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`）を読む唯一の場所。ページ本体を先に描き、サヨの処理を別に読み込む（ページ未組み込み。G8 で使う） |
+| `SayoRoot` | `components/features/sayo/SayoRoot` | サヨ：表示・停止の環境変数（`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`）を適用する。日本語TOPと映画・アニメ・ドラマの一覧で、ページ本体を先に描き、サヨの処理を別に読み込む |
 | `SayoConnectedProvider` | `components/features/sayo/SayoConnectedProvider` | サヨ：本番のクライアントをつないだ `SayoProvider`。本番の表示オンで遅延読み込みする |
 | `SayoDevelopmentProvider` | `components/features/sayo/SayoDevelopmentProvider` | サヨ：開発者ツールのクライアント・表示設定を適用する。開発サーバーで遅延読み込みする |
 | `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：参加状態・停止（`paused`）・初回同意・残り回数を管理し、要約や会話を開く |
@@ -359,7 +359,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 |---------------|------|
 | `homeStaticProps.ts` | ホームページ静的 props 生成 |
 | `sayoAssets.ts` | サヨの立ち絵・顔アイコンの場所 |
-| `api/sayoChat.ts` / `api/sayoChat.schema.ts` | サヨの本番クライアント（`createSayoChatClient` / `sayoChatClient`）。ai-chat の `/api/chat/*` を呼び、zod で検証する（ページ未組み込み） |
+| `api/sayoChat.ts` / `api/sayoChat.schema.ts` | サヨの本番クライアント（`createSayoChatClient` / `sayoChatClient`）。対象ページから ai-chat の `/api/chat/*` を呼び、zod で検証する |
 | `sayoChatError.ts` | サヨの取得の失敗（`SayoChatError`）と、失敗の種類の取り出し |
 | `sayoConsent.ts` | サヨの利用規約への同意を localStorage に保存・読み込み（規約の版だけを保存。使えないときはメモリ） |
 | `focusTrap.ts` | モーダル内に Tab のフォーカスを閉じ込める（サヨの要約モーダル・同意画面） |

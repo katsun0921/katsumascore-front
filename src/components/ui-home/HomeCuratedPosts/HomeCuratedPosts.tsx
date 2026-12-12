@@ -9,6 +9,7 @@ export const HomeCuratedPosts = ({
   seeAllHref,
   seeAllLabel,
   posts,
+  renderCardAction,
 }: HomeCuratedPostsProps) => {
   if (posts.length === 0) return null;
 
@@ -27,7 +28,7 @@ export const HomeCuratedPosts = ({
         )}
       </div>
       {description !== '' && <p className='homeCuratedPosts__description'>{description}</p>}
-      <HomeCardScrollList posts={posts} />
+      <HomeCardScrollList posts={posts} renderCardAction={renderCardAction} />
     </section>
   );
 };

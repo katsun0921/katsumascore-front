@@ -6,16 +6,24 @@ import { PostCardImgTop } from '@/components/ui-section/PostCard/PostCardImgTop'
 import { VodLegend } from '@/components/ui-section/VodLegend';
 import { ListFilterBar } from '@/components/features/Post/ListFilterBar';
 import { Pagination } from '@/components/features/Pagination';
+import { SayoCardAction } from '@/components/features/sayo/SayoCardAction';
+import type { SayoCardActionProps } from '@/components/features/sayo/SayoCardAction';
+import { SayoEntry } from '@/components/features/sayo/SayoEntry';
+import { SayoGate } from '@/components/features/sayo/SayoGate';
+import { SayoRoot, canLoadSayo } from '@/components/features/sayo/SayoRoot';
+import { POST_TYPE_ARCHIVE_NAV_ITEMS } from '@/config/wpContent.config';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { getPostTaxonomyFilterOptionRows } from '@/libs/listFilters';
 import { getVodHubPath } from '@/libs/route';
 import type { VodService } from '@/libs/vod';
+import type { Post } from '@/types/post';
 import { messages } from './i18n';
 import type { ListTemplateProps } from './ListTemplate.types';
 
 export const ListTemplate = ({
   categoryName,
+  sayoPostType,
   categoryLabel,
   categoryDescription,
   posts,
@@ -34,6 +42,16 @@ export const ListTemplate = ({
   singleVodService = false,
 }: ListTemplateProps) => {
   const locale = useLocale();
+  // ai-chat の索引で使うカテゴリ名を渡す。ページ見出しの文言には依存しない。
+  const sayoCategory = canLoadSayo && locale === 'ja'
+    ? POST_TYPE_ARCHIVE_NAV_ITEMS.find(({ postType }) => postType === sayoPostType)?.label.ja
+    : undefined;
+  const sayoGroupIds = sayoCategory ? posts.map(({ id }) => Number(id)) : [];
+  const renderSayoCardAction = (post: Post, size: SayoCardActionProps['size']) => sayoCategory && (
+    <SayoGate>
+      <SayoCardAction articleId={Number(post.id)} title={post.title} groupIds={sayoGroupIds} size={size} />
+    </SayoGate>
+  );
 
   const defaultFilterOptionPosts = filterOptionPosts ?? posts;
   const withFilterHref = (option: { label: string; value: string }) => ({
@@ -85,7 +103,7 @@ export const ListTemplate = ({
     ? []
     : Array.from(new Set(posts.flatMap((post) => post.vods ?? [])));
 
-  return (
+  const content = (
     <PageLayout>
       {/* Hero — ダーク背景でカテゴリ名を表示 */}
       <div data-component='ListTemplate' className='bg-secondary'>
@@ -118,19 +136,25 @@ export const ListTemplate = ({
       </div>
 
       {/* Main layout — SPファーストDOM順: メイン→サイドバー */}
-      <div data-component='ListTemplate' className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start px-4 py-8 pb-12'>
+      <div data-component='ListTemplate' className='grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start px-4 py-8 pb-12'>
         {/* Main column */}
         <div className='space-y-8'>
           <VodLegend services={legendServices} />
 
+          {sayoCategory && (
+            <SayoGate>
+              <SayoEntry />
+            </SayoGate>
+          )}
+
           {posts.length > 0 && !isLoading && (
             <div className='flex flex-col gap-3 lg:gap-4'>
-              {leadPost && <PostCardImgLeft post={leadPost} priority />}
+              {leadPost && <PostCardImgLeft post={leadPost} priority action={renderSayoCardAction(leadPost, 'long')} />}
               {gridPosts.length > 0 && (
                 <ol className='m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-3 lg:gap-4'>
                   {gridPosts.map((item) => (
                     <li key={item.id}>
-                      <PostCardImgTop post={item} />
+                      <PostCardImgTop post={item} action={renderSayoCardAction(item, 'responsive')} />
                     </li>
                   ))}
                 </ol>
@@ -155,4 +179,5 @@ export const ListTemplate = ({
       </div>
     </PageLayout>
   );
+  return sayoCategory ? <SayoRoot category={sayoCategory}>{content}</SayoRoot> : content;
 };

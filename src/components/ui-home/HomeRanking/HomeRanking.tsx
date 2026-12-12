@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { HomeCard } from '@/components/ui-home/HomeCard';
+import type { HomeCardActionRenderer } from '@/components/ui-home/HomeCardScrollList';
 import type { Post } from '@/types/post';
 export type HomeRankingProps = {
   title: string;
   posts: Post[];
   seeAllHref?: string;
+  renderCardAction?: HomeCardActionRenderer;
 };
 
-export const HomeRanking = ({ title, posts, seeAllHref }: HomeRankingProps) => {
+export const HomeRanking = ({ title, posts, seeAllHref, renderCardAction }: HomeRankingProps) => {
   return (
     <section data-component='HomeRanking' className='homeRanking'>
       <div className='homeRanking__header'>
@@ -33,7 +35,7 @@ export const HomeRanking = ({ title, posts, seeAllHref }: HomeRankingProps) => {
               >
                 {rank}
               </span>
-              <HomeCard post={post} />
+              <HomeCard post={post} action={renderCardAction?.(post, posts)} />
             </div>
           );
         })}

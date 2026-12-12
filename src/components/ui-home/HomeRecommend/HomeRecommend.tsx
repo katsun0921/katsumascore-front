@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HomeCardScrollList } from '@/components/ui-home/HomeCardScrollList';
+import type { HomeCardActionRenderer } from '@/components/ui-home/HomeCardScrollList';
 import type { Post } from '@/types/post';
 export type RecommendBlock = {
   tag: string;
@@ -11,9 +12,10 @@ export type HomeRecommendProps = {
   title: string;
   seeAllLabel: string;
   blocks: RecommendBlock[];
+  renderCardAction?: HomeCardActionRenderer;
 };
 
-export const HomeRecommend = ({ title, seeAllLabel, blocks }: HomeRecommendProps) => {
+export const HomeRecommend = ({ title, seeAllLabel, blocks, renderCardAction }: HomeRecommendProps) => {
   return (
     <section data-component='HomeRecommend' className='homeRecommend'>
       <h2 className='homeRecommend__title'>{title}</h2>
@@ -28,7 +30,7 @@ export const HomeRecommend = ({ title, seeAllLabel, blocks }: HomeRecommendProps
                 </Link>
               )}
             </div>
-            <HomeCardScrollList posts={posts} />
+            <HomeCardScrollList posts={posts} renderCardAction={renderCardAction} />
           </div>
         ))}
       </div>
