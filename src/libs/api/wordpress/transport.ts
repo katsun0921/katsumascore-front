@@ -116,16 +116,18 @@ const toResponse = (response: BufferedWpResponse): Response => {
 /**
  * 実行時（blocking生成・ISR・APIルート）の取得。呼び出し元のsignalでタイムアウトし、
  * 再試行・同時実行制限・バッファリングは行わない。非2xxもそのまま返し、各endpointの従来の再試行に任せる。
+ * 呼び出し元が指定した no-store と中断シグナルを実際の fetch に渡す。
  * Cloudflare Workers は redirect: 'error' を受け付けず例外になるため 'manual' を使う。
  * 3xx は非2xx応答として呼び出し元へ返り、秘密ヘッダーはリダイレクト先へ送られない。
  */
-const requestWordPressAtRuntime = async (request: Request): Promise<Response> =>
+const requestWordPressAtRuntime = async (request: Request, signal: AbortSignal): Promise<Response> =>
   rewriteRuntimeResponse(
     await fetch(request.url, {
       method: request.method,
       headers: withBuildToken(request),
       redirect: 'manual',
-      signal: request.signal,
+      signal,
+      ...(request.cache === 'no-store' ? { cache: request.cache } : {}),
     }),
   );
 
@@ -143,6 +145,6 @@ export const wpFetch: typeof fetch = async (input, init) => {
   if (request.method !== 'GET' || url.origin !== restBase.origin || !url.pathname.startsWith(restBase.pathname)) {
     throw new WpRequestError();
   }
-  if (process.env.WP_SSG_BUILD !== '1') return requestWordPressAtRuntime(request);
+  if (process.env.WP_SSG_BUILD !== '1') return requestWordPressAtRuntime(request, init?.signal ?? request.signal);
   return toResponse(await buildResponses.getOrFetch(request.url, () => requestWordPress(request)));
 };

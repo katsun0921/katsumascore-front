@@ -6,14 +6,14 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 process.env.WP_API_URL = 'https://cms.example.test/wp-json/wp/v2';
 process.env.USE_WP_MOCK = 'false';
 
-type Reply = { status?: number; body?: unknown; text?: string; fail?: boolean };
+type Reply = { status?: number; body?: unknown; text?: string; stream?: ReadableStream<Uint8Array>; fail?: boolean };
 const replies: Reply[] = [];
-const requested: string[] = [];
-globalThis.fetch = (async (input: RequestInfo | URL) => {
-  requested.push(String(input));
+const requested: { url: string; cache?: RequestCache; signal?: AbortSignal | null }[] = [];
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  requested.push({ url: String(input), cache: init?.cache, signal: init?.signal });
   const reply = replies.shift();
   if (!reply || reply.fail) throw new TypeError('network');
-  return new Response(reply.text ?? JSON.stringify(reply.body), { status: reply.status ?? 200, headers: { 'content-type': 'application/json' } });
+  return new Response(reply.stream ?? reply.text ?? JSON.stringify(reply.body), { status: reply.status ?? 200, headers: { 'content-type': 'application/json' } });
 }) as typeof fetch;
 
 /** 環境変数を設定したあとで読み込む（cjs 変換のため、トップレベルの await は使えない） */
@@ -46,15 +46,17 @@ test('検証：型に合わない応答は null。visible: false なら停止と
   assert.deepEqual(parseSayoChatStatus(flags), flags);
 });
 
-test('中継：lang を WP に渡し、30秒キャッシュで返す。ja・en 以外は ja', async () => {
+test('中継：lang を WP に渡して no-store で読み、30秒キャッシュで返す。ja・en 以外は ja', async () => {
   replies.push({ body: flags }, { body: flags });
   const r = await call({ lang: 'en' });
+  const englishRequest = requested.at(-1);
+  await call({ lang: 'fr' });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, flags);
   assert.equal(r.headers['cache-control'], 'public, s-maxage=30, stale-while-revalidate=30');
-  assert.equal(requested.at(-1), 'https://cms.example.test/wp-json/v1/sayo-chat-status?lang=en');
-  await call({ lang: 'fr' });
-  assert.equal(requested.at(-1), 'https://cms.example.test/wp-json/v1/sayo-chat-status?lang=ja');
+  assert.equal(englishRequest?.url, 'https://cms.example.test/wp-json/v1/sayo-chat-status?lang=en');
+  assert.equal(englishRequest?.cache, 'no-store');
+  assert.equal(requested.at(-1)?.url, 'https://cms.example.test/wp-json/v1/sayo-chat-status?lang=ja');
 });
 
 test('中継：WP の失敗・壊れた応答・通信失敗は 503 でキャッシュしない。再試行しない', async () => {
@@ -66,6 +68,30 @@ test('中継：WP の失敗・壊れた応答・通信失敗は 503 でキャッ
     assert.equal(r.headers['cache-control'], 'no-store');
   }
   assert.equal(requested.length - before, 3);
+});
+
+test('中継：WP の JSON 本文が途中で止まっても約3秒で 503 を返し、通信を中止する', { timeout: 6000 }, async () => {
+  let finishBody: (() => void) | undefined;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"visible":'));
+      finishBody = () => controller.close();
+    },
+  });
+  replies.push({ stream });
+  const before = requested.length;
+  const started = performance.now();
+  try {
+    const r = await call();
+    const elapsed = performance.now() - started;
+    assert.equal(r.status, 503);
+    assert.equal(r.headers['cache-control'], 'no-store');
+    assert.ok(elapsed >= 2900 && elapsed < 5000, `中継に ${elapsed} ms かかった`);
+    assert.equal(requested.length - before, 1);
+    assert.equal(requested.at(-1)?.signal?.aborted, true);
+  } finally {
+    finishBody?.();
+  }
 });
 
 test('中継：GET 以外は 405 で、WP に問い合わせない', async () => {

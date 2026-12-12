@@ -30,19 +30,36 @@ export const parseSayoChatStatus = (json: unknown): SayoStatus | null => {
   return { visible, paused: stopped, message: stopped ? message : null, resumeAt: stopped ? resumeAt : null };
 };
 
+/** WordPress のフラグをキャッシュを使わずに取得し、本文を検証する。HTTP エラーや型違いは null */
+const fetchSayoChatStatus = async (url: string, signal: AbortSignal): Promise<SayoStatus | null> => {
+  const res = await wpFetch(url, { cache: "no-store", signal });
+  if (!res.ok) return null;
+  return parseSayoChatStatus(await res.json());
+};
+
 /**
- * 表示・停止フラグを取得する。確かめられないときは null（サヨを出さない）
+ * 表示・停止フラグを取得する。本文が読み終わるまで最大3秒待ち、確かめられないときは null（サヨを出さない）
  * @param lang 案内文の言語
  */
 export const getSayoChatStatus = async (lang: "ja" | "en"): Promise<SayoStatus | null> => {
   if (isWpMockMode() || !wpRestBaseUrl) return null;
+
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // 本文の読み取りが中断に応じない場合でも、中継 API は3秒で返す
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, SAYO_STATUS_TIMEOUT_MS);
+  });
+
   try {
-    const res = await wpFetch(`${wpRestBaseUrl}/v1/sayo-chat-status?lang=${lang}`, {
-      signal: AbortSignal.timeout(SAYO_STATUS_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    return parseSayoChatStatus((await res.json()) as unknown);
+    const url = `${wpRestBaseUrl}/v1/sayo-chat-status?lang=${lang}`;
+    return await Promise.race([fetchSayoChatStatus(url, controller.signal), timeout]);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 };
