@@ -29,6 +29,8 @@ const SEARCH_FAILURE: Partial<Record<SayoFailureStatus, SayoSearchState['failure
   disabled: 'stopped',
 };
 
+let activeSayoProviders = 0;
+
 export type SayoProviderProps = {
   /** 取得関数のまとめ。本番は libs/api の実装、Storybook は架空実装 */
   client: SayoClient;
@@ -297,9 +299,18 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
   }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
-  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す
-  // サヨのスタイルを効かせる（外さない：同じページで別の Provider が使うことがあり、CSS はチャンクと一緒にしか届かない）
-  useLayoutEffect(() => { document.documentElement.classList.add(styles.scope); }, []);
+  // ページ本体にもサヨのスタイルを適用し、最後の Provider が外れたときに解除する。
+  useLayoutEffect(() => {
+    const { classList } = document.documentElement;
+    activeSayoProviders += 1;
+    classList.add(styles.scope);
+    return () => {
+      activeSayoProviders -= 1;
+      if (activeSayoProviders === 0) classList.remove(styles.scope);
+    };
+  }, []);
+
+  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す。
   useLayoutEffect(() => { onContextChange?.(value); }, [onContextChange, value]);
   useLayoutEffect(() => () => onContextChange?.(null), [onContextChange]);
 

@@ -13,6 +13,24 @@
  */
 $load-sayo-styles-globally: false !default;
 
+@if not $load-sayo-styles-globally {
+  // 共通のテーマを参照し、実際に配信するサヨの部品だけからユーティリティを生成する。
+  /* stylelint-disable scss/at-rule-no-unknown -- Tailwind CSS のディレクティブ */
+  @reference "../../../../styles/globals.css";
+  @source "../**/*.tsx";
+  @source "../../../ui-parts/Sayo*/**/*.tsx";
+  @source "../../../ui-section/Sayo*/**/*.tsx";
+  @source not "../mocks/**/*";
+  @source not "../../../**/*.stories.tsx";
+
+  @layer utilities {
+    :where(.scope) :global {
+      @tailwind utilities source(none);
+    }
+  }
+  /* stylelint-enable scss/at-rule-no-unknown */
+}
+
 .scope {
   // 中身が空でもクラスを残す（styles.scope が undefined にならないように）
   --sayo-scope: 1;

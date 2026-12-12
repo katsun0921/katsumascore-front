@@ -6,11 +6,9 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 export default {
   plugins: {
-    [productionSources]: isProduction
-      ? { hideSayo: process.env.NEXT_PUBLIC_SAYO_ENABLED !== '1' }
-      : false,
-    // 本番ビルドだけ、サヨの CSS をチャンクに分ける CSS Modules を整える（SayoProvider.module.scss）
-    [sayoCssModule]: isProduction ? {} : false,
+    [productionSources]: isProduction,
     '@tailwindcss/postcss': {},
+    // 本番ビルドだけ、サヨの CSS をチャンクに分ける CSS Modules を整える（SayoProvider.module.scss）
+    [sayoCssModule]: isProduction,
   },
 };
