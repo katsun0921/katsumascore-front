@@ -95,6 +95,8 @@ UI確認（`mock`）のとき、プルダウンで選ぶ。`sayoMockScenarios.ts
 | `closed` | 受付終了（health） | health.enabled: false。自由入力だけ止まる |
 | `hidden` | 非表示（WP） | WordPress の表示フラグ OFF。サヨのUIが何も出ない |
 | `statusError` | 表示フラグの取得失敗 | WordPress フラグの取得に失敗。出さない側に倒れる |
+
+> 2026-12-12：表示・停止はフロントのビルド時の環境変数に変わった（[仕様書](sayo_chat_spec.md)§4.1）。`paused`・`hidden` は環境変数に代わる設定へ置き換え、`statusError` は無くす（G5の実装で行う）。
 | `slow` | 遅い応答 | 応答に数秒かかる。考え中の表示・二重送信の防止を確かめる |
 | `noMatch` | no_match | 会話が no_match（記事に該当なし）。表情は sorry |
 | `tooLong` | too_long | 会話が too_long（200字超） |

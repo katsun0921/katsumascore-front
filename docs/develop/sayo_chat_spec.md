@@ -2,7 +2,7 @@
 
 > 2026-11-14 作成。採用案と実装方針の正本。
 > 案の比較・検討の経緯は [`docs/develop/sayo_card_ui_design.md`](sayo_card_ui_design.md)、モックは `src/ui-proposals/sayo-chat/g-summary-novel.html`。
-> WordPress のフラグ API は `katsumascore_wordpress_theme/docs/feature/SAYO_CHAT_STATUS_API_SPEC.md`。
+> 表示・停止の切り替えは、フロントのデプロイで行う（2026-12-12変更。§1の3・§4）。WordPress のフラグ API（`katsumascore_wordpress_theme` の `SAYO_CHAT_STATUS_API_SPEC.md`）は使わない。
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | 1 | **案Gを採用** | 案D（カードの「要約」・迷ったら探す入口・要約モーダル）を土台に、「詳しく知りたい」で案C（ノベル風の全画面）へ切り替える |
 | 2 | **サヨの部分はCSRで実装** | TOP（ISR）・リスト（ISR）のページ本体は変えない。サヨのUIはマウント後にブラウザから取得して描く |
-| 3 | **WordPress のフラグで表示を切り替える** | 「サヨを表示する」（UI全体）と「会話を止める」（LLMだけ）の2つ。CSRで読むので、ページの再生成なしに約1分で切り替わる |
+| 3 | ~~**WordPress のフラグで表示を切り替える**~~ → **フロントのデプロイで切り替える**（2026-12-12変更） | 「サヨを表示する」（UI全体）と「会話を止める」（LLMだけ）の2つを、ビルド時の環境変数にする（§4.1）。表示がオフなら、サヨのコードを配信せず、ai-chat へも通信しない。切り替えにはデプロイが要る（WordPress の約1分より遅い）。WordPress のフラグとその中継 API は作らない |
 | 4 | **実装はStorybookから** | 先に ui-parts・ui-section・features を Storybook で作り、見た目と状態を確かめてからページへ組み込む（§9） |
 
 ---
@@ -98,15 +98,29 @@ TOP／リスト（ISR）
 | 順 | 条件 | 表示 |
 |---|---|---|
 | 1 | ロケールが `ja` 以外 | 出さない |
-| 2 | フラグ取得中 | 出さない（出してから消すとちらつくため、場所も取らない） |
-| 3 | フラグ取得に失敗 | **出さない**（公開判断のフラグなので、確認できないときは隠す側に倒す） |
-| 4 | `visible: false` | 出さない |
-| 5 | `paused: true` | 出す。要約・候補ボタンは使える。LLMを使う操作（自由入力・「詳しく知りたい」の質問）は送らず、案内文（WPの `message`、空なら既定文）と再開予定を出す。表情は `sorry` |
+| 2 | 表示の環境変数がオフ（`NEXT_PUBLIC_SAYO_ENABLED` が `1` 以外・未設定） | 出さない。サヨのコードを配信せず、ai-chat へも通信しない（§4.1） |
+| 3 | 参加確認（`GET /api/chat/session`）が終わるまで・参加していない | 確認中は出さない。参加していなければ、要約・候補を止めて参加の案内を出す。出してから消すとちらつくため、確認が終わるまで場所も取らない |
+| 4 | （欠番。旧：WordPress の `visible: false`） | — |
+| 5 | 停止の環境変数がオン（`NEXT_PUBLIC_SAYO_PAUSED=1`） | 出す。要約・候補ボタンは使える。LLMを使う操作（自由入力・「詳しく知りたい」の質問）は送らず、フロントの既定の案内文を出す（案内文・再開予定は設定しない）。表情は `sorry` |
 | 6 | ai-chat `/api/chat/health` が `enabled: false` | 5. と同じ表示（文は「本日の受付は終了しました」など） |
 | 7 | 残り回数 0（`remaining: 0`）・`limit_*` | 5. と同じ表示。2026-11-23の決定で要約・候補ボタンも回数に数えるので、**これらも止める**（ノベル画面は開けるが、新しい取得はしない） |
 
 - 5〜7でも「詳しく知りたい」ボタン自体は出す。ノベル画面は開けて、承認済み要約の読み上げまでは見られる。選択肢と入力欄の代わりに案内を出す。
 - `health` は「詳しく知りたい」を押したとき、または自由入力を送る直前に読む（ページを開いただけでは読まない。ai-chat の負荷を増やさない）。
+
+### 4.1 表示・停止の環境変数（2026-12-12）
+
+| 環境変数 | 値 | 既定（未設定） | 効くこと |
+|---|---|---|---|
+| `NEXT_PUBLIC_SAYO_ENABLED` | `1` だけをオンとみなす | オフ（出さない） | サヨのUI全体（入口・カードの「要約」・要約モーダル・ノベル画面・同意画面） |
+| `NEXT_PUBLIC_SAYO_PAUSED` | `1` だけをオンとみなす | オフ（止めない） | LLMを使う操作だけ（§4の5） |
+
+- **ビルド時に埋め込む**（`NEXT_PUBLIC_*`）。Workers の実行時の変数（`wrangler.jsonc` の `vars`）では、ブラウザ向けのコードに届かないため切り替わらない。
+- **値は GitHub の Repository variables（`vars.SAYO_ENABLED` など）に置き**、`deploy-cloudflare-workers.yml` のビルドの手順で `NEXT_PUBLIC_SAYO_*` として渡す。秘密の値ではないので secrets にしない。切り替えは「変数を変えて、デプロイのワークフローを実行し直す」。
+- **オフならコードごと出さない**：判定は `process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'` の定数にし、サヨの部品（`SayoProvider` 以下）を `next/dynamic` で、この定数がオンのときだけ読み込む。ビルドで定数が置き換わり、使わない枝が消えるので、オフのビルドにはサヨのチャンクが入らない（G6 の本番バンドルの確認で、オフのときにサヨのコードが無いことも確かめる）。
+- 両方オンのときは停止が優先（表示したまま会話だけ止める）。表示がオフなら停止は意味を持たない。
+- 停止は、AI API の月の上限・クレジット切れなど ai-chat から見えない上限に届いたときに使う。デプロイの数分を待てない緊急時は、ai-chat 側の `CHAT_ENABLED=false`（`disabled` が返り、§6のとおり止まる）を使う。
+- 開発・Storybook では環境変数に頼らず、開発者ツール・ストーリーの引数で表示・停止を切り替える（いまの架空の `getStatus` の役割を、この設定に置き換える）。
 
 ---
 
@@ -114,7 +128,6 @@ TOP／リスト（ISR）
 
 ```
 ブラウザ（features/sayo の hook）
- ├─ GET /api/sayo-chat-status?lang=ja   … Next の API ルート → WP /wp-json/v1/sayo-chat-status
  ├─ GET  /api/chat/health               … ai-chat（同一オリジンの Workers ルート）
  ├─ GET  /api/chat/session              … ai-chat。参加確認（追加が必要、§8）
  ├─ POST /api/chat/articles/{id}/summary … ai-chat（requestId つき。追加が必要、§8）
@@ -122,7 +135,7 @@ TOP／リスト（ISR）
  └─ POST /api/chat/message              … ai-chat（LLM）
 ```
 
-- **WordPress のフラグは Next の API ルート経由**にする（既存の `/api/high-score` と同じ流れ。WPのURLをブラウザに出さない）。API ルートは WP を `no-store` で読み、`Cache-Control: public, s-maxage=30, stale-while-revalidate=30` を付ける。WP側も30秒なので、切り替えから全員に効くまで最大でおよそ1分。
+- 表示・停止はビルド時の環境変数で決まり、取得しない（§4.1）。2026-12-12までの「WordPress のフラグを Next の API ルート（`/api/sayo-chat-status`）経由で読む」流れはやめた。
 - **ai-chat はブラウザから直接**呼ぶ（Cookie が `Path=/api/chat` で同一オリジン前提のため）。
 - 応答はすべて `src/libs/api/` で zod 検証してから使う。components から fetch しない（hook → libs）。
 - 取得の関数は `SayoClient`（§7.4）にまとめ、Context で渡す。Storybook では架空の `SayoClient` に差し替える。
@@ -177,10 +190,8 @@ TOP／リスト（ISR）
 | `SayoConsentModal` | `features/sayo/` | はじめて使う人への同意画面（`<details>` のパターン。§3.1） | SCSS |
 | `SayoConsentDialog` | `features/sayo/` | はじめて使う人への同意画面（`<dialog>` のパターン。§3.1） | SCSS |
 | `useSayoConsent` | `features/sayo/` | 同意済みかを `localStorage` から読む（`src/libs/sayoConsent.ts`） | — |
-| `useSayoStatus` | `src/hooks/` | フラグの取得（`/api/sayo-chat-status`） | — |
 | `useSayoSummary` / `useSayoSearch` / `useSayoTalk` / `useTypewriter` | `features/sayo/` | 取得・会話・1文字ずつの表示 | — |
 | `sayoChat.ts` | `src/libs/api/` | ai-chat の呼び出しと zod 検証 | — |
-| `sayo-chat-status.ts` | `src/pages/api/` | WP フラグの中継（30秒キャッシュ） | — |
 | `sayo.ts` | `src/types/` | `SayoStatus`・`SayoSummary`・`SayoArticle`・`SayoExpression` など | — |
 
 - 1ディレクトリ1コンポーネント。全ディレクトリに `index.ts`、ルート要素に `data-component`。
@@ -216,12 +227,11 @@ TOP／リスト（ISR）
 
 ```ts
 type SayoClient = {
-  getStatus: (lang: 'ja' | 'en') => Promise<SayoStatus>;          // GET /api/sayo-chat-status
   getHealth: () => Promise<{ enabled: boolean }>;                 // GET /api/chat/health
   getSession: () => Promise<SayoSession>;                         // GET /api/chat/session
   getSummary: (articleId: number) => Promise<SayoSummary>;        // POST /api/chat/articles/{id}/summary
   searchByMood: (q: SayoMoodChip, category?: string) => Promise<SayoSearchResult>; // POST（パスは未定）
-  searchFree: (query: string, category?: string) => Promise<SayoSearchResult>;     // POST /api/chat/message
+  searchFree: (query: string) => Promise<SayoSearchResult>;       // POST /api/chat/message（すべての記事から探す）
   sendMessage: (req: { message: string; articleId?: number }) => Promise<SayoMessageResult>;
 };
 ```
@@ -296,7 +306,7 @@ Story に必ず含めるもの（AGENTS.md の Storybook 原則）：
 | 5. カードのスロット | 済（`HomeCard`・`PostCardImgTop`・`PostCardImgLeft` に `action`） | 各カードの `WithAction` |
 | 5. テンプレートへの組み込み | 未 | — |
 
-残りのTodoは [`sayo_chat_todo.md`](sayo_chat_todo.md)（2026-11-23）。以下は2026-11-14時点の残り：`HomeTemplate` / `ListTemplate` への組み込み、`src/libs/api/sayoChat.ts`（本番の `SayoClient`）、`/api/sayo-chat-status` の API ルート、ai-chat 側の API 追加（§8）。
+残りのTodoは [`sayo_chat_todo.md`](sayo_chat_todo.md)（2026-11-23）。以下は2026-11-14時点の残り：`HomeTemplate` / `ListTemplate` への組み込み、`src/libs/api/sayoChat.ts`（本番の `SayoClient`）、~~`/api/sayo-chat-status` の API ルート~~（2026-12-12に廃止。§4.1）、ai-chat 側の API 追加（§8）。
 
 ---
 

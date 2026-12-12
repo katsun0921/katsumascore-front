@@ -42,7 +42,7 @@
 
 UIデザインのPR（[katsumascore-front #298](https://github.com/katsun0921/katsumascore-front/pull/298)）の**案G**に合わせる。仕様の正は、フロントの`docs/develop/sayo_chat_spec.md`。
 - 置き場所：TOP（`HomeTemplate`）とカテゴリのリスト（`ListTemplate`）。カードの「要約」と「何を観ようか迷ったら」の入口から要約モーダルを開き、「詳しく知りたい」でノベル風の全画面に切り替える。ページ本体（ISR）は変えず、サヨの部分はCSRで描く。`ja`だけ（J2は変わらない）。
-- 表示：WordPressの表示・停止フラグ（Nextの`/api/sayo-chat-status`経由）で出し分ける。
+- 表示：~~WordPressの表示・停止フラグ（Nextの`/api/sayo-chat-status`経由）で出し分ける。~~ → **2026-12-12に変更**：フロントのビルド時の環境変数`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`で出し分ける。切り替えはデプロイで行う（[仕様書](sayo_chat_spec.md)§4.1）。
 - 本書の次の記述は、`/ja/chat`の専用ページを前提にしている。案Gでは読み替える：F5（`src/pages/chat.tsx`・`noindex`）→ TOP・リストのテンプレートへの組み込み、6章の「`/chat`は静的ページにする」→ ページ本体のISR・キャッシュを変えない、V1・V8 → TOP・リストで確かめる。
 - 変わらないこと：限定公開は合言葉＋sid（`/session`でCookieを受け取ってから`/message`）。J3（合言葉は入力欄で入れ、メモリだけ）、2.2〜2.6の契約・書き出し、6章の注意。
 
