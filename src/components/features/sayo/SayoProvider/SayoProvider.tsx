@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { useLocale } from '@/i18n/provider';
-import { SayoContext } from '@/components/features/sayo/useSayo';
+import { blocksCountedActions, SayoContext } from '@/components/features/sayo/useSayo';
 import type { SayoBlockReason, SayoContextValue, SayoSummaryCache, SayoModalState, SayoNovelState, SayoSearchState } from '@/components/features/sayo/useSayo';
 import { SayoSummaryModal } from '@/components/features/sayo/SayoSummaryModal';
 import { SayoNovelStage } from '@/components/features/sayo/SayoNovelStage';
@@ -165,14 +165,14 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
   }, [client, health]);
 
   const openSummary = useCallback((id: number, ids: number[], el?: HTMLElement | null) => {
-    if (!joined || stopped) return;
+    if (!joined || blocksCountedActions(block)) return;
     trigger.current = el ?? null;
     withConsent(() => {
       const list = ids.includes(id) ? ids : [id, ...ids];
       setNovel(null);
       setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
     });
-  }, [joined, stopped, withConsent]);
+  }, [joined, block, withConsent]);
 
   const runSearch = useCallback(async (search: SayoSearchState) => {
     const update = (patch: Partial<SayoSearchState>) => setModal((m) => (

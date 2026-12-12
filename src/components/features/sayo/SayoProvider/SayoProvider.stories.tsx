@@ -132,6 +132,10 @@ export const SummaryLimitReached: Story = {
     const modal = within(await canvas.findByRole('dialog'));
     await expect(await modal.findByText(/明日/)).toBeInTheDocument();
     await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(modal.getByRole('button', { name: '閉じる' }));
+    await expect(summary).toBeDisabled();
+    await userEvent.click(summary);
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
   },
 };
 
@@ -244,14 +248,17 @@ export const ListFreeScope: Story = {
 /** 今日の回数を使い切った */
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };
 
-/** LLM の停止設定がオンでも、残り0回なら候補ボタンも止めて上限を案内する */
+/** LLM の停止設定がオンでも、残り0回なら要約・候補ボタンを止めて上限を案内する */
 export const PausedAndLimitReached: Story = {
-  args: { paused: true, options: { remaining: 0 } },
+  args: { view: 'list', paused: true, options: { remaining: 0 } },
   play: async ({ canvas }) => {
     const entry = within(await canvas.findByRole('region', { name: '何を観ようか迷ったら' }));
     await expect(entry.getByText(/明日（日本時間0時）/)).toBeInTheDocument();
     await expect(entry.getByRole('button', { name: '怖すぎないホラー' })).toBeDisabled();
     await expect(entry.queryByRole('textbox')).not.toBeInTheDocument();
+    for (const summary of canvas.getAllByRole('button', { name: /要約/ })) {
+      await expect(summary).toBeDisabled();
+    }
   },
 };
 
