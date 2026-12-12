@@ -6,7 +6,7 @@ import { SayoChoice } from '@/components/ui-parts/SayoChoice';
 import { SayoNovelWindow } from '@/components/ui-section/SayoNovelWindow';
 import { SayoShelf } from '@/components/ui-section/SayoShelf';
 import { SayoPausedNotice } from '@/components/ui-section/SayoPausedNotice';
-import { useSayo } from '@/components/features/sayo/useSayo';
+import { blocksCountedActions, useSayo } from '@/components/features/sayo/useSayo';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { useNovelTalk } from './useNovelTalk';
@@ -26,11 +26,13 @@ export const SayoNovelStage = () => {
   const backRef = useRef<HTMLButtonElement>(null);
   const [logOpen, setLogOpen] = useState(false);
 
-  const scopeText = sayo.category ? `${sayo.category}${m(['open', 'searchScoped'])}` : m(['open', 'searchAll']);
   const texts: NovelTexts = {
     thinking: m(['thinking']),
     openPost: (title, summary) => `『${title}』${m(['open', 'post'])}\n${summary}\n${m(['open', 'postEnd'])}`,
-    openSearch: (reply) => `${reply}\n${scopeText}`,
+    openSearch: (reply, category) => {
+      const scope = category ? `${category}${m(['open', 'searchScoped'])}` : m(['open', 'searchAll']);
+      return `${reply}\n${scope}`;
+    },
     choices: (title) => [
       { label: m(['choice', 'highlight']), message: `『${title}』の見どころをもう少し`, kind: 'llm' },
       { label: m(['choice', 'similar']), message: `『${title}』に似た作品は？`, kind: 'llm' },
@@ -99,7 +101,7 @@ export const SayoNovelStage = () => {
 
       <div className='sayoNovelStage__bottom'>
         <div className='sayoNovelStage__inner'>
-          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 ? sayo.talkAbout : undefined} />
+          <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 && !blocksCountedActions(sayo.block) ? sayo.talkAbout : undefined} />
           <SayoNovelWindow
             speaker={talk.speaker}
             spoiler={talk.spoiler}
@@ -114,17 +116,15 @@ export const SayoNovelStage = () => {
               {talk.system === 'error' && <button type='button' onClick={talk.retry}>{m(['system', 'retry'])}</button>}
             </p>
           )}
-          {llmBlocked && sayo.block && (
+          {llmBlocked && sayo.block && talk.system !== 'session' && (
             <SayoPausedNotice
               reason={sayo.block}
               tone='dark'
-              message={sayo.block === 'paused' ? sayo.status?.message : null}
-              resumeAt={sayo.block === 'paused' ? sayo.status?.resumeAt : null}
             />
           )}
           <div className='sayoNovelStage__choices'>
-            {/* 残り0回では候補ボタンも止める（回数に数えるため）。停止中・受付終了のときは候補ボタンだけ使える */}
-            {talk.choices.filter((c) => sayo.block !== 'limit' && (c.kind === 'mood' || !llmBlocked)).map((c) => (
+            {/* 残り0回・未参加では候補ボタンも止める（回数に数えるため）。停止中・受付終了のときは候補ボタンだけ使える */}
+            {talk.choices.filter((c) => !blocksCountedActions(sayo.block) && (c.kind === 'mood' || !llmBlocked)).map((c) => (
               <SayoChoice key={c.message} label={c.label} onClick={() => void talk.send(c)} disabled={talk.busy} />
             ))}
           </div>

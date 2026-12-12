@@ -19,7 +19,12 @@ export const messages = {
     search: { ja: '詳しく知りたい', en: 'Tell me more' },
     searchSub: { ja: '選んだ作品の話を、サヨの映画店でゆっくり聞けます。ほかの気分で探し直すこともできます', en: 'Talk with Sayo about these picks, or try another mood.' },
   },
+  spoiler: {
+    hidden: { ja: '結末に触れる返事です。', en: 'This reply contains spoilers.' },
+    reveal: { ja: '表示する', en: 'Show' },
+  },
   others: { ja: 'ほかの気分で探す', en: 'Try another mood' },
   error: { ja: '返事を受け取れませんでした。時間をおいて、もう一度お試しください。', en: 'Could not get a reply. Please try again later.' },
+  summaryTitle: { ja: '作品の要約', en: 'Summary' },
   loading: { ja: '読み込み中', en: 'Loading' },
 } as const;

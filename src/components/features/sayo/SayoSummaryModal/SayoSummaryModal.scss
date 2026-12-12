@@ -192,11 +192,28 @@
       font-size: var(--font-size-fixed-12);
       cursor: pointer;
 
-      &:hover,
+      &:hover:not(:disabled),
       &:focus-visible {
         background: var(--color-sayo-amber-soft);
       }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
     }
+  }
+
+  &__reveal {
+    margin-left: var(--space-8);
+    padding: 2px var(--space-12);
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-sayo-amber);
+    color: var(--color-sayo-plate-text);
+    font-size: var(--font-size-fixed-12);
+    font-weight: 700;
+    cursor: pointer;
   }
 
   &__foot {

@@ -20,6 +20,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:wp-schema": "node --import tsx --test tests/unit/wp-post-schema.test.ts",
     "test:eslint-config": "node --test tests/unit/eslint-config.test.mjs",
+    "test:sayo-consent": "node --import tsx --test tests/unit/sayo-consent.test.ts",
+    "test:sayo-chat": "node --import tsx --test tests/unit/sayo-chat.test.ts",
     "lint": "eslint src .storybook eslint-rules eslint.config.mjs",
     "lint:scss": "stylelint \"src/**/*.scss\"",
     "lint:ui": "node scripts/lint-ui.mjs",
@@ -33,6 +35,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "rm -rf storybook-static && storybook build -o storybook-static",
     "prepare": "husky",
+    "test:devtools": "node --import tsx --test tests/unit/devtools.test.ts",
     "test:ssg": "node --import tsx --test tests/unit/ssg-detail.test.ts tests/unit/ssg-cache.test.ts tests/unit/ssg-paths.test.ts tests/unit/ssg-scripts.test.ts tests/unit/ssg-pages.test.ts tests/unit/ssg-config.test.ts"
   },
   "lint-staged": {
