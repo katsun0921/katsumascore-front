@@ -1,0 +1,27 @@
+@use "sass:meta";
+@use "@/styles/sayo-tokens" as *;
+
+/*
+ * サヨのスタイルを、サヨのJSと同じチャンクで配信する（全ページ共通のCSSに入れない）。
+ * SayoProvider が <html> に .scope を付け、色トークンと各部品のスタイルをその下で効かせる。
+ * 部品のクラス名（.sayoAskBox など）は :global でそのまま使う。
+ * 本番ビルドでは src/styles/sayo-css-module.cjs（PostCSS）が、@keyframes の名前を変えないようにする。
+ *
+ * 開発サーバー（Turbopack）は単独の :global を扱えない（Next.js 16 の Turbopack の文書）。
+ * 開発サーバーと Storybook では $load-sayo-styles-globally: true を渡し、_app-component-styles.scss が全ページで読み込む。
+ * そのときはここを空にする。
+ */
+$load-sayo-styles-globally: false !default;
+
+.scope {
+  // 中身が空でもクラスを残す（styles.scope が undefined にならないように）
+  --sayo-scope: 1;
+
+  @if not $load-sayo-styles-globally {
+    @include sayo-tokens;
+
+    :global {
+      @include meta.load-css("@/styles/sayo-component-styles");
+    }
+  }
+}

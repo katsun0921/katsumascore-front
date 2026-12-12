@@ -4,7 +4,6 @@ import { NORMALIZE_VERSION } from './src/libs/cache/version'
 import { MEDIA_DEVICE_SIZES, MEDIA_IMAGE_SIZES } from './src/libs/media/imageWidths'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
-const loadSayoStyles = isDevelopment || process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -172,7 +171,7 @@ const nextConfig: NextConfig = {
     ];
   },
   sassOptions: {
-    additionalData: `@use "${path.resolve('./src/styles/scss/global/variable/colors.scss')}" as *; @use "${path.resolve('./src/styles/scss/global/variable/fontWeight.scss')}" as *; $load-sayo-styles: ${loadSayoStyles}; $load-devtools-styles: ${isDevelopment};`,
+    additionalData: `@use "${path.resolve('./src/styles/scss/global/variable/colors.scss')}" as *; @use "${path.resolve('./src/styles/scss/global/variable/fontWeight.scss')}" as *; $load-devtools-styles: ${isDevelopment}; $load-sayo-styles-globally: ${isDevelopment};`,
   },
 };
 

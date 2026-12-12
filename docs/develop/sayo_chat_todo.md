@@ -38,13 +38,15 @@
 - #310で[開発者ツール](dev_tools_box.md)とサヨのモックシナリオを実装した。開発サーバーの既定はモックで、本番では`useSayoClient`が本番用クライアントを選ぶ。API疎通確認はG10で有効にする。
 - 本番ビルドからモック・開発者ツールを外し、表示オフでは入口・要約ボタンを含むサヨのJS・CSSを配信しないようにした（2026-12-12）。
   - JS：`SayoEntry`・`SayoCardAction`・`SayoGate`の公開入口（`index.ts`）と`SayoRoot`が、表示オフの本番では中身を読み込まない。モックは開発サーバー用の`SayoDevelopmentProvider`だけが使う。
-  - CSS：サヨと開発者ツールのSCSSを`_sayo-component-styles.scss`・`_devtools-component-styles.scss`に分け、`next.config.ts`が渡す変数で読み込むかを決める。色トークンは`sayo-tokens.css`へ移した。Tailwindのユーティリティは`production-tailwind-sources.cjs`が、表示オフの本番ではサヨの部品から生成しない。
+  - CSS：サヨと開発者ツールのSCSSを`_sayo-component-styles.scss`・`_devtools-component-styles.scss`に分けた。色トークンは`_sayo-tokens.scss`のmixinに移した。Tailwindのユーティリティは`production-tailwind-sources.cjs`が、表示オフの本番ではサヨの部品から生成しない。
+    - 本番ビルド：サヨのSCSSは`SayoProvider.module.scss`（CSS Modules）が読み込み、サヨのJSと同じチャンクで配信する。`SayoProvider`が`<html>`に`.scope`を付けて効かせる。表示オンでも、サヨを使わないページには届かない。`@keyframes`の名前は`sayo-css-module.cjs`（本番だけのPostCSS）が変えないようにする。
+    - 開発サーバー・Storybook：Turbopackは単独の`:global`を扱えない（Next.js 16の文書）ため、`$load-sayo-styles-globally: true`で全ページ共通のCSSとして読み込み、CSS Modulesの中身は空にする。
   - 確認：サヨの公開入口をすべて使う一時ページを置き、`next build --webpack`をオン・オフで実行して配信物（`.next/static`）を調べた。
     - オフ：サヨのUI・モック・開発者ツールのJSは0件、サヨのクラス・色トークンを含むCSSも0件。ページのJSは空の部品だけ（781バイト）。
-    - オン：サヨのJS・CSSが入り、モック・開発者ツールは0件。
-    - `next start`のブラウザ確認：オンは入口・要約ボタンが表示され、参加確認（`GET /api/chat/session`）を1回送る。オフはページ本体だけが出て、サヨのチャンクの読み込みも`/api/chat`への通信も無い。
-    - 開発サーバー：モックで入口・要約・同意画面と開発者ツールが表示される。
-  - 未解決（G6の範囲外）：`src/middleware.ts`の`matcher`が`/images/`を外していないため、`/images/sayo/*.webp`が`/ja/images/…`へ転送されて404になり、サヨの顔の画像が出ない。G8までに直す。
+    - オン：サヨのJSと、サヨのCSS（32.6KBの別ファイル。全ページ共通のCSSには入らない）が入り、モック・開発者ツールは0件。全ページ共通のCSSはオフと同じ大きさ。
+    - `next start`のブラウザ確認：オンは入口・要約ボタンが表示され、参加確認（`GET /api/chat/session`）を1回送る。TOP（サヨなし）はサヨのCSSを読み込まない。オフはページ本体だけが出て、サヨのチャンクの読み込みも`/api/chat`への通信も無い。
+    - 開発サーバー：モックで入口・要約・同意画面（アニメーションを含む）と開発者ツールが表示される。
+  - サヨの顔の画像：`src/middleware.ts`の`matcher`が`/images/`を外していなかったため、`next dev`・`next start`では`/ja/images/…`へ転送されて404になっていた。対象から`images/`を外した（本番のWorkersは静的ファイルを先に返すので200だった）。
 
 ### 4. G3 会話ログと書き出し
 
@@ -96,7 +98,7 @@
 
 ## 進め方の目安
 
-1. ai-chatのスキーマ確定後のG4の調整（G6は2026-12-12に完了。顔の画像の404はG8までに直す）
+1. ai-chatのスキーマ確定後のG4の調整（G6は2026-12-12に完了）
 2. G3・G7・G9（モックで動かして試験する）
 3. G5・G8（組み込み。表示・停止はフロントの環境変数）
 4. G10（ai-chatの本番反映のあと）

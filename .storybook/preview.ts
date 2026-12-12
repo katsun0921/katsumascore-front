@@ -1,6 +1,5 @@
 import '@/styles/globals.css'
 import '@/styles/_app-component-styles.scss'
-import '@/styles/_sayo-component-styles.scss'
 import '@/styles/_devtools-component-styles.scss'
 import '@/styles/_storybook-styles.scss'
 import { createElement } from 'react'
@@ -8,6 +7,7 @@ import type { CSSProperties } from 'react'
 import type { Preview } from '@storybook/react-vite'
 import { I18nProvider } from '@/i18n/provider'
 import type { Locale } from '@/i18n/t'
+
 
 const preview: Preview = {
   globalTypes: {

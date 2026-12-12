@@ -1,3 +1,9 @@
+@use "sayo-tokens" as *;
 @use "../components/features/devtools/DevToolsBox/DevToolsBox";
 @use "../components/features/devtools/DevToolsChoice/DevToolsChoice";
 @use "../components/features/devtools/SayoDevPanel/SayoDevPanel";
+
+/* 開発者ツールもサヨの色を使う（開発サーバーだけで読み込む） */
+:root {
+  @include sayo-tokens;
+}

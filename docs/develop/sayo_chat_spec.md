@@ -118,7 +118,7 @@ TOP／リスト（ISR）
 - **ビルド時に埋め込む**（`NEXT_PUBLIC_*`）。Workers の実行時の変数（`wrangler.jsonc` の `vars`）では、ブラウザ向けのコードに届かないため切り替わらない。
 - **値は GitHub の Repository variables（`vars.SAYO_ENABLED` など）に置き**、`deploy-cloudflare-workers.yml` のビルドの手順で `NEXT_PUBLIC_SAYO_*` として渡す。秘密の値ではないので secrets にしない。切り替えは「変数を変えて、デプロイのワークフローを実行し直す」。
 - **本番の表示フラグでJS・CSSを切り替える**。本番の表示オンでは `SayoRoot` が実API用の `SayoConnectedProvider` を遅延読み込みする。開発サーバーでは `SayoDevelopmentProvider` がモックと開発者ツールの設定を扱う。ページ本体はどの状態でも先に描画する。
-- TOP・一覧からは `SayoEntry`・`SayoCardAction`・`SayoGate` のディレクトリの公開入口を使う。表示オフの本番ビルドではボタンとモーダルの実装を含むチャンクを生成せず、サヨのCSS・色トークン・専用ユーティリティも配信しない。Storybookは確認用のスタイルを読み込む。
+- TOP・一覧からは `SayoEntry`・`SayoCardAction`・`SayoGate` のディレクトリの公開入口を使う。表示オフの本番ビルドではボタンとモーダルの実装を含むチャンクを生成せず、サヨのCSS・色トークン・専用ユーティリティも配信しない。表示オンの本番では、サヨのCSSを `SayoProvider.module.scss` でサヨのJSと同じチャンクに入れ、サヨを使うページでだけ読み込む。開発サーバー（Turbopack）とStorybookは、サヨのスタイルを全ページ共通のCSSとして読み込む。
 - 両方オンのときは停止が優先（表示したまま会話だけ止める）。表示がオフなら停止は意味を持たない。
 - 停止は、AI API の月の上限・クレジット切れなど ai-chat から見えない上限に届いたときに使う。デプロイの数分を待てない緊急時は、ai-chat 側の `CHAT_ENABLED=false`（`disabled` が返り、§6のとおり止まる）を使う。
 - 開発サーバーのモックは環境変数なしで使える。開発者ツールのシナリオ「通常」「停止中」「非表示」で切り替える。Storybook では引数（`paused`・`enabled`）で再現する。

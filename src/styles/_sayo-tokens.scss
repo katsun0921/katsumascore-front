@@ -1,5 +1,7 @@
-/* サヨの色トークン。値は Storybook の Typography でも確認できる */
-:root {
+/* サヨの色トークン。値は Storybook の Typography でも確認できる。
+ * 本番・開発のサヨは SayoProvider.module.scss の .scope（<html> に付く）で、開発者ツールは :root で読み込む */
+/* stylelint-disable color-no-hex -- 色トークンの定義そのもの（globals.css と同じく値は HEX で持つ） */
+@mixin sayo-tokens {
   --color-sayo-paper: #fffaf2;
   --color-sayo-amber: #c8862e;
   --color-sayo-amber-soft: #f3dfc1;
@@ -19,3 +21,4 @@
   --color-sayo-amber-rgb: 200, 134, 46;
   --color-sayo-card-rgb: 255, 250, 242;
 }
+/* stylelint-enable color-no-hex */

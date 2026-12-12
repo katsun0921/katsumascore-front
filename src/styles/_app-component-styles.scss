@@ -1,6 +1,7 @@
 /* Next.js 16: global SCSS は Custom App（および Storybook preview）からのみ読み込む */
 
 @use "sass:meta";
+@use "sayo-tokens" as *;
 
 /* Storybook 専用ページ（DesignRules など）のスタイルは本番に配信しないよう _storybook-styles.scss に置く */
 @use "../components/features/GenreNav/GenreNav";
@@ -42,11 +43,17 @@
 @use "../components/ui-section/PostDetailFranchises/PostDetailFranchises";
 @use "../components/ui-section/VodLegend/VodLegend";
 
-/* サヨ・開発者ツールのスタイルは、next.config.ts が渡す変数で読み込むかを決める（表示オフの本番では配信しない） */
-$load-sayo-styles: false !default;
+/* 開発者ツールのスタイルは開発サーバーだけで読み込む（next.config.ts が $load-devtools-styles を渡す）。
+ * サヨのスタイルは、本番では SayoProvider.module.scss でサヨのJSと一緒に読み込む。
+ * 開発サーバー（Turbopack）だけ、ここで全ページに読み込む（理由は SayoProvider.module.scss） */
 $load-devtools-styles: false !default;
+$load-sayo-styles-globally: false !default;
 
-@if $load-sayo-styles {
+@if $load-sayo-styles-globally {
+  :root {
+    @include sayo-tokens;
+  }
+
   @include meta.load-css("sayo-component-styles");
 }
 

@@ -1,4 +1,4 @@
-@use "sayo-tokens.css";
+/* サヨの部品のスタイル。SayoProvider.module.scss が .scope の下に読み込む（サヨのJSと一緒に配信される） */
 @use "../components/ui-section/SayoAskBox/SayoAskBox";
 @use "../components/ui-section/SayoConsentActions/SayoConsentActions";
 @use "../components/ui-section/SayoConsentTerms/SayoConsentTerms";

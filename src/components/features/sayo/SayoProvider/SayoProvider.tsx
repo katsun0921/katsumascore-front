@@ -10,6 +10,7 @@ import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
 import { sayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoConsentScreenProps, SayoSummary } from '@/types/sayo';
+import styles from './SayoProvider.module.scss';
 
 /** Storybook・確認用：最初から開いておく状態 */
 export type SayoInitialState = {
@@ -297,6 +298,8 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
   }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す
+  // サヨのスタイルを効かせる（外さない：同じページで別の Provider が使うことがあり、CSS はチャンクと一緒にしか届かない）
+  useLayoutEffect(() => { document.documentElement.classList.add(styles.scope); }, []);
   useLayoutEffect(() => { onContextChange?.(value); }, [onContextChange, value]);
   useLayoutEffect(() => () => onContextChange?.(null), [onContextChange]);
 
