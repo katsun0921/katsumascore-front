@@ -146,9 +146,9 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
     // 参加していない間は、要約・候補・詳しく知りたい・会話のすべてを止める（通信しない）
     if (joined === false) return 'notJoined';
     if (stopped) return 'stopped';
+    if (remaining <= 0) return 'limit';
     if (paused) return 'paused';
     if (health === false) return 'closed';
-    if (remaining <= 0) return 'limit';
     return null;
   }, [joined, paused, stopped, health, remaining]);
 
@@ -176,7 +176,7 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
 
   const runSearch = useCallback(async (search: SayoSearchState) => {
     const update = (patch: Partial<SayoSearchState>) => setModal((m) => (
-      m && m.kind === 'search' && m.search.query === search.query ? { kind: 'search', search: { ...m.search, ...patch } } : m
+      m?.kind === 'search' && m.search === search ? { kind: 'search', search: { ...search, ...patch } } : m
     ));
     // 参加していないときは通信しない（ボタンは無効だが、呼び出されても送らない）
     if (!joined) return;

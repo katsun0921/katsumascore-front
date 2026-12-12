@@ -27,8 +27,8 @@ const CHAT_PATHS = {
   moodSearch: '/api/chat/articles',
 } as const;
 
-/** 応答の remaining を信用できる status。ほかの失敗では、ai-chat が実際の残りと関係なく 0 を返すことがある */
-const REMAINING_KNOWN: readonly SayoMessageStatus[] = ['ok', 'no_match', 'off_topic', 'too_long', 'limit_user', 'limit_global'];
+/** 応答に利用者の残り回数が含まれる status。全体の上限などの失敗では 0 が返る場合がある */
+const REMAINING_KNOWN: readonly SayoMessageStatus[] = ['ok', 'no_match', 'off_topic', 'too_long', 'limit_user'];
 
 /** 回答として表示する status */
 const isAnswer = (status: SayoMessageStatus): status is Exclude<SayoMessageStatus, SayoFailureStatus> =>
