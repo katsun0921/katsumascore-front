@@ -35,7 +35,7 @@ ai-chat は、1回の要約・候補・会話ごとに回数と費用（LLM）�
 4. 設定はブラウザの `localStorage`（キー `katsumascore:devtools`）に保存される。「サヨの設定を初期値に戻す」で消せる。
 5. Esc または ✕ で閉じる。
 
-> サヨの画面を使うページ（TOP・リストへの組み込み＝G8）がまだ無いので、**いまは、この設定が効く画面が無い**（箱の表示・設定の保存までが動く）。Storybook の `SayoStoryFrame` は設定を読まず、各Storyの引数で状態を作る。組み込み後は、`SayoRoot` が読み込む `SayoConnectedProvider` がこの設定を反映する。
+> サヨの画面を使うページ（TOP・リストへの組み込み＝G8）がまだ無いので、**いまは、この設定が効く画面が無い**（箱の表示・設定の保存までが動く）。Storybook の `SayoStoryFrame` は設定を読まず、各Storyの引数で状態を作る。組み込み後は、開発時に `SayoRoot` が読み込む `SayoDevelopmentProvider` がこの設定を反映する。
 
 ## 5. 構成
 

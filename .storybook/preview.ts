@@ -1,5 +1,7 @@
 import '@/styles/globals.css'
 import '@/styles/_app-component-styles.scss'
+import '@/styles/_sayo-component-styles.scss'
+import '@/styles/_devtools-component-styles.scss'
 import '@/styles/_storybook-styles.scss'
 import { createElement } from 'react'
 import type { CSSProperties } from 'react'

@@ -38,6 +38,7 @@ const config: StorybookConfig = {
     config.base = storybookBase
     config.plugins = [...(config.plugins ?? []), tailwindcss()]
     config.css = config.css ?? {}
+    config.css.postcss = { plugins: [] }
     config.css.preprocessorOptions = config.css.preprocessorOptions ?? {}
     config.css.preprocessorOptions.scss = {
       ...(config.css.preprocessorOptions.scss ?? {}),

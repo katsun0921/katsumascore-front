@@ -36,7 +36,15 @@
 ### 3. G6 ローカル確認用のモック
 
 - #310で[開発者ツール](dev_tools_box.md)とサヨのモックシナリオを実装した。開発サーバーの既定はモックで、本番では`useSayoClient`が本番用クライアントを選ぶ。API疎通確認はG10で有効にする。
-- 本番ビルドのバンドルにモック用コードが含まれないことを確認する。
+- 本番ビルドからモック・開発者ツールを外し、表示オフでは入口・要約ボタンを含むサヨのJS・CSSを配信しないようにした（2026-12-12）。
+  - JS：`SayoEntry`・`SayoCardAction`・`SayoGate`の公開入口（`index.ts`）と`SayoRoot`が、表示オフの本番では中身を読み込まない。モックは開発サーバー用の`SayoDevelopmentProvider`だけが使う。
+  - CSS：サヨと開発者ツールのSCSSを`_sayo-component-styles.scss`・`_devtools-component-styles.scss`に分け、`next.config.ts`が渡す変数で読み込むかを決める。色トークンは`sayo-tokens.css`へ移した。Tailwindのユーティリティは`production-tailwind-sources.cjs`が、表示オフの本番ではサヨの部品から生成しない。
+  - 確認：サヨの公開入口をすべて使う一時ページを置き、`next build --webpack`をオン・オフで実行して配信物（`.next/static`）を調べた。
+    - オフ：サヨのUI・モック・開発者ツールのJSは0件、サヨのクラス・色トークンを含むCSSも0件。ページのJSは空の部品だけ（781バイト）。
+    - オン：サヨのJS・CSSが入り、モック・開発者ツールは0件。
+    - `next start`のブラウザ確認：オンは入口・要約ボタンが表示され、参加確認（`GET /api/chat/session`）を1回送る。オフはページ本体だけが出て、サヨのチャンクの読み込みも`/api/chat`への通信も無い。
+    - 開発サーバー：モックで入口・要約・同意画面と開発者ツールが表示される。
+  - 未解決（G6の範囲外）：`src/middleware.ts`の`matcher`が`/images/`を外していないため、`/images/sayo/*.webp`が`/ja/images/…`へ転送されて404になり、サヨの顔の画像が出ない。G8までに直す。
 
 ### 4. G3 会話ログと書き出し
 
@@ -70,7 +78,7 @@
 ### 8. G8 TOP・リストへの組み込み
 
 - `HomeTemplate`・`ListTemplate`を`SayoRoot`で包み、`SayoGate`の内側からカードに`SayoCardAction`を渡し、入口（`SayoEntry`）を置く。`ja`だけ。
-- G8で`SayoEntry`・`SayoCardAction`の読み込み方を決め、表示オフの本番ビルドではこの2つを含むサヨのUIのJavaScriptが配信されないことを確認する。テンプレートから直接 import すると、この2つのコードが表示オフのビルドにも入る。
+- G8では`SayoEntry`・`SayoCardAction`・`SayoGate`のディレクトリの公開入口を使う。ページ接続後に、表示オフの本番ビルドでサヨのJS・CSSが配信されないことを確認する。
 - ページ本体のISR・キャッシュを変えない。`SayoGate`・`SayoCardAction`・`SayoEntry`は作ってある。
 
 ### 9. G10 本番での疎通確認（最後）
@@ -88,7 +96,7 @@
 
 ## 進め方の目安
 
-1. G6の残り（本番ビルドの確認）と、ai-chatのスキーマ確定後のG4の調整
+1. ai-chatのスキーマ確定後のG4の調整（G6は2026-12-12に完了。顔の画像の404はG8までに直す）
 2. G3・G7・G9（モックで動かして試験する）
 3. G5・G8（組み込み。表示・停止はフロントの環境変数）
 4. G10（ai-chatの本番反映のあと）
