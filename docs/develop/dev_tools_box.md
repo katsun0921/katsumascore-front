@@ -35,7 +35,7 @@ ai-chat は、1回の要約・候補・会話ごとに回数と費用（LLM）�
 4. 設定はブラウザの `localStorage`（キー `katsumascore:devtools`）に保存される。「サヨの設定を初期値に戻す」で消せる。
 5. Esc または ✕ で閉じる。
 
-> サヨの画面を使うページ（TOP・リストへの組み込み＝G8）がまだ無いので、**いまは、この設定が効く画面が無い**（箱の表示・設定の保存までが動く）。Storybook の `SayoStoryFrame` は設定を読まず、各Storyの引数で状態を作る。組み込み後は、`SayoProvider` の `client` に `useSayoClient(apiClient)` の戻り値を渡すだけで、この設定が反映される。
+> サヨの画面を使うページ（TOP・リストへの組み込み＝G8）がまだ無いので、**いまは、この設定が効く画面が無い**（箱の表示・設定の保存までが動く）。Storybook の `SayoStoryFrame` は設定を読まず、各Storyの引数で状態を作る。組み込み後は、`SayoRoot` が読み込む `SayoConnectedProvider` がこの設定を反映する。
 
 ## 5. 構成
 
@@ -91,7 +91,8 @@ UI確認（`mock`）のとき、プルダウンで選ぶ。`sayoMockScenarios.ts
 | `sessionError` | 参加確認の失敗 | GET /session の通信失敗・503。未参加と同じ表示になる |
 | `lastOne` | 残り1回 | 次の取得で残り0回になる。0回の直後の表示を確かめる |
 | `limitReached` | 残り0回 | 回数を数える操作がすべて止まり、明日の案内が出る |
-| `paused` | 停止中 | 停止の環境変数（`NEXT_PUBLIC_SAYO_PAUSED`）がオンのときと同じ。自由入力だけ止まり、要約・候補は使える（mock のときだけ。環境変数がオンなら、シナリオにかかわらず止まる） |
+| `paused` | 停止中 | 自由入力・会話を止める。要約・候補は使える |
+| `hidden` | 非表示 | サヨのUIを出さず、ページ本体だけを表示する |
 | `closed` | 受付終了（health） | health.enabled: false。自由入力だけ止まる |
 | `slow` | 遅い応答 | 応答に数秒かかる。考え中の表示・二重送信の防止を確かめる |
 | `noMatch` | no_match | 会話が no_match（記事に該当なし）。表情は sorry |
@@ -102,7 +103,7 @@ UI確認（`mock`）のとき、プルダウンで選ぶ。`sayoMockScenarios.ts
 | `disabled` | disabled | 会話が 503 disabled。受付停止 |
 | `error` | error | 会話が error。自動で再送しない |
 
-> 2026-12-12：表示・停止はフロントのビルド時の環境変数になった（[仕様書](sayo_chat_spec.md)§4.1）。WordPress のフラグを再現していた「非表示」「表示フラグの取得失敗」のシナリオは削除した。サヨを出さない見え方は、ローカルで `NEXT_PUBLIC_SAYO_ENABLED` を外して確かめる。
+> 開発サーバーのモックでは、環境変数の設定なしで「通常」「停止中」「非表示」を切り替えられる。本番の設定は[仕様書](sayo_chat_spec.md)の§4.1を参照。
 
 「会話が○○」のシナリオは、会話（`/message`）の `status` を強制し、表情は `sorry` を返す。通常の返事の表情は、mock も ai-chat と同じく**サーバー側の値**として返す（記事あり→`recommend`、ネタバレ→`secret`、記事なし→`default`）。
 

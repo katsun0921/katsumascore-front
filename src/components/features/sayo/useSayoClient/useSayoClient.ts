@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SayoProvider に渡す SayoClient を選ぶ hook。SayoConnectedProvider（SayoRoot が表示オンのときだけ読み込む）で使う。
+ * SayoProvider に渡す SayoClient を選ぶ hook。SayoConnectedProvider（本番の表示オンまたは開発サーバーで SayoRoot が読み込む）で使う。
  */
 import { useMemo } from 'react';
 import type { SayoClient } from '@/types/sayo';

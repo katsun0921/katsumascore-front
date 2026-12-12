@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { useLocale } from '@/i18n/provider';
 import { SayoContext } from '@/components/features/sayo/useSayo';
@@ -48,15 +48,17 @@ export type SayoProviderProps = {
    * <dialog> のパターンにするときは SayoConsentDialog を渡す
    */
   ConsentScreen?: ComponentType<SayoConsentScreenProps>;
-  children: ReactNode;
+  /** ページ本体を別に描く SayoRoot にサヨの状態を渡す */
+  onContextChange?: (value: SayoContextValue | null) => void;
+  children?: ReactNode;
 };
 
 /**
- * サヨのUI全体の状態を持つ。フラグを読み、モーダルとノベル画面を描く。
+ * サヨのUI全体の状態を持つ。参加を確認し、モーダルとノベル画面を描く。
  * 参加済みで利用規約に未同意の場合は、要約・探す操作の前に同意画面を出し、同意してから続ける。
  * docs/develop/sayo_chat_spec.md §4・§7
  */
-export const SayoProvider = ({ client, chips, category, paused = false, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, children }: SayoProviderProps) => {
+export const SayoProvider = ({ client, chips, category, paused = false, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, onContextChange, children }: SayoProviderProps) => {
   const locale = useLocale();
   const [remaining, setRemaining] = useState(initialRemaining);
   const [health, setHealth] = useState<boolean | null>(null);
@@ -293,6 +295,10 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
     client, summaryCache, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
   }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+
+  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す
+  useLayoutEffect(() => { onContextChange?.(value); }, [onContextChange, value]);
+  useLayoutEffect(() => () => onContextChange?.(null), [onContextChange]);
 
   return (
     <SayoContext.Provider value={value}>

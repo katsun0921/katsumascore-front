@@ -1,20 +1,19 @@
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { SayoContext } from '@/components/features/sayo/useSayo';
+import type { SayoContextValue } from '@/components/features/sayo/useSayo';
 
-/*
- * サヨの表示・停止を決める環境変数は、このファイルの1か所だけで読む（docs/develop/sayo_chat_spec.md §4.1）。
- * - `process.env.NEXT_PUBLIC_*` はビルド時に文字列へ置き換わる。比較をこのファイルに直接書くのは、
- *   ビルドが「使わない側」を消せるようにするため（定数を別ファイルから import すると、チャンクが作られてしまうことがある）
- * - `1` だけをオンとみなす。未設定はオフ
- */
-
-/** 表示がオンのときだけ読み込む。オフのビルドでは null になり、サヨのチャンクは作られない */
-const SayoConnectedProvider = process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'
-  ? dynamic(() => import('@/components/features/sayo/SayoConnectedProvider').then((m) => m.SayoConnectedProvider))
+/** 本番は表示オンのときだけ、開発は環境変数なしでもモックで確認できるように読み込む */
+const SayoConnectedProvider = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'
+  ? dynamic(() => import('@/components/features/sayo/SayoConnectedProvider').then((m) => m.SayoConnectedProvider), { ssr: false })
   : null;
 
-/** 会話（LLM）だけを止めるか */
-const SAYO_PAUSED = process.env.NEXT_PUBLIC_SAYO_PAUSED === '1';
+/** ビルドで埋め込む表示・停止の設定。モックを使う開発時は開発者ツールの設定を使う */
+const sayoFlags = {
+  enabled: process.env.NEXT_PUBLIC_SAYO_ENABLED === '1',
+  paused: process.env.NEXT_PUBLIC_SAYO_PAUSED === '1',
+};
 
 export type SayoRootProps = {
   /** 候補ボタンの文言 */
@@ -25,17 +24,15 @@ export type SayoRootProps = {
   children: ReactNode;
 };
 
-/**
- * TOP・リストに置くサヨの入口（G8 で HomeTemplate・ListTemplate を包む）。
- * 表示がオフなら children だけを描き、サヨのコードを読み込まず、ai-chat へも通信しない。
- * オンなら SayoConnectedProvider で包む（SSR でも children はそのまま描かれ、ページ本体の HTML は変わらない）。
- * DOM を持たない（Fragment）ため data-component は付けない。
- */
+/** ページ本体を先に描き、遅れて読み込んだサヨの状態を同じコンテキストから渡す */
 export const SayoRoot = ({ chips, category, children }: SayoRootProps) => {
+  const [value, setValue] = useState<SayoContextValue | null>(null);
+
   if (!SayoConnectedProvider) return <>{children}</>;
   return (
-    <SayoConnectedProvider chips={chips} category={category} paused={SAYO_PAUSED}>
+    <SayoContext.Provider value={value}>
       {children}
-    </SayoConnectedProvider>
+      <SayoConnectedProvider chips={chips} category={category} flags={sayoFlags} onContextChange={setValue} />
+    </SayoContext.Provider>
   );
 };

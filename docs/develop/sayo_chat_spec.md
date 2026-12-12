@@ -117,10 +117,10 @@ TOP／リスト（ISR）
 
 - **ビルド時に埋め込む**（`NEXT_PUBLIC_*`）。Workers の実行時の変数（`wrangler.jsonc` の `vars`）では、ブラウザ向けのコードに届かないため切り替わらない。
 - **値は GitHub の Repository variables（`vars.SAYO_ENABLED` など）に置き**、`deploy-cloudflare-workers.yml` のビルドの手順で `NEXT_PUBLIC_SAYO_*` として渡す。秘密の値ではないので secrets にしない。切り替えは「変数を変えて、デプロイのワークフローを実行し直す」。
-- **オフならコードごと出さない**：環境変数は `SayoRoot`（`features/sayo/SayoRoot`）の1か所だけで読む。`process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'` をそのファイルに直接書き（定数を別ファイルから import すると、使わない側を消せないことがある）、オンのときだけ `SayoConnectedProvider`（本番のクライアントをつないだ `SayoProvider`）を `next/dynamic` で読み込む。ビルドで定数が置き換わり、使わない枝が消えるので、オフのビルドにはサヨの JavaScript が入らない（2026-12-12、`next build --webpack` で確認：オフはサヨの JS なし、オンは別チャンクに分かれる。SSR の HTML にページ本体はそのまま出る）。ただし CSS は、ほかの部品と同じく `_app-component-styles.scss` で全ページ共通の CSS に入るので、オフでも配信される（G6 で扱う）。
+- **オフならコードごと出さない**：環境変数は `SayoRoot`（`features/sayo/SayoRoot`）の1か所だけで読む。`process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'` をそのファイルに直接書き（定数を別ファイルから import すると、使わない側を消せないことがある）、本番ではオンのときだけ `SayoConnectedProvider`（本番のクライアントをつないだ `SayoProvider`）を `next/dynamic` で読み込む。ビルドで定数が置き換わり、使わない枝が消えるので、オフのビルドでは `SayoConnectedProvider` のチャンクが生成されない。ページ本体は `SayoRoot` が先に描画し、サヨの処理とモーダルは別に読み込む。直アクセスでもクライアント遷移でも、ページ本体はサヨの読み込みを待たない。ただし CSS は、ほかの部品と同じく `_app-component-styles.scss` で全ページ共通の CSS に入るので、オフでも配信される（G6 で扱う）。
 - 両方オンのときは停止が優先（表示したまま会話だけ止める）。表示がオフなら停止は意味を持たない。
 - 停止は、AI API の月の上限・クレジット切れなど ai-chat から見えない上限に届いたときに使う。デプロイの数分を待てない緊急時は、ai-chat 側の `CHAT_ENABLED=false`（`disabled` が返り、§6のとおり止まる）を使う。
-- 開発・Storybook では、開発者ツールのシナリオ「停止中」（`resolveSayoPaused`）・ストーリーの引数（`paused`・`enabled`）で表示・停止を切り替える。表示しない見え方は、`SayoProvider` を描かない状態として再現する。
+- 開発サーバーのモックは環境変数なしで使える。開発者ツールのシナリオ「通常」「停止中」「非表示」で切り替える。Storybook では引数（`paused`・`enabled`）で再現する。
 
 ---
 

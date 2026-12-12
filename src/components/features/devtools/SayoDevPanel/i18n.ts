@@ -13,6 +13,10 @@ export const messages = {
   },
   scenario: {
     legend: { ja: 'UI確認のシナリオ', en: 'UI check scenario' },
+    hidden: {
+      label: { ja: '非表示', en: 'Hidden' },
+      description: { ja: 'ページ本体だけを表示する', en: 'Shows only the page content' },
+    },
   },
   localWarning: {
     ja: 'ローカル（localhost）からは、Originが合わずai-chatに届きません（403）。ローカルから届く経路は、G10で有効にするときに決めます（docs/develop/dev_tools_box.md の9章）。',

@@ -9,7 +9,7 @@ import {
   SAYO_MOCK_SCENARIOS,
   SAYO_MOCK_SCENARIO_IDS,
 } from '@/components/features/sayo/mocks/sayoMockScenarios';
-import type { SayoDataSource, SayoMockScenarioId } from '@/components/features/sayo/mocks/sayoMockScenarios';
+import type { SayoDataSource, SayoMockScenario, SayoMockScenarioId } from '@/components/features/sayo/mocks/sayoMockScenarios';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { messages } from './i18n';
@@ -36,11 +36,14 @@ export const SayoDevPanel = () => {
       disabledReason: t(messages, ['dataSource', 'apiUnavailable'], locale),
     },
   ];
-  const scenarioOptions: DevToolsChoiceOption<SayoMockScenarioId>[] = SAYO_MOCK_SCENARIO_IDS.map((id) => ({
-    value: id,
-    label: SAYO_MOCK_SCENARIOS[id].label,
-    description: SAYO_MOCK_SCENARIOS[id].description,
-  }));
+  const scenarioOptions: DevToolsChoiceOption<SayoMockScenarioId>[] = SAYO_MOCK_SCENARIO_IDS.map((id) => {
+    const entry: SayoMockScenario = SAYO_MOCK_SCENARIOS[id];
+    return {
+      value: id,
+      label: entry.label ?? t(messages, ['scenario', id, 'label'], locale),
+      description: entry.description ?? t(messages, ['scenario', id, 'description'], locale),
+    };
+  });
 
   const reset = () => {
     devToolsStore.reset(Object.values(SAYO_DEV_KEYS));
