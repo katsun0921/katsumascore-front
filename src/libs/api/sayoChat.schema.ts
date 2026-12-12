@@ -66,7 +66,7 @@ export const summaryResponseSchema = z.object({
   remaining,
 });
 
-/** GET /api/sayo-chat-status（G5 で作る） */
+/** GET /api/sayo-chat-status と、その中継元の WP /wp-json/v1/sayo-chat-status（同じ形） */
 export const statusSchema = z.object({
   visible: z.boolean(),
   paused: z.boolean(),

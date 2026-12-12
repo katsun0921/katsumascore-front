@@ -106,6 +106,7 @@
 | `GET /api/search` | `pages/api/search.ts` | 記事検索（WP REST プロキシ） |
 | `GET /api/actor-works` | `pages/api/actor-works.ts` | 配役関連作品取得 |
 | `GET /api/high-score` | `pages/api/high-score.ts` | 高スコア投稿取得 |
+| `GET /api/sayo-chat-status?lang=ja` | `pages/api/sayo-chat-status.ts` | サヨの表示・停止フラグ（WP `/wp-json/v1/sayo-chat-status`）の中継。30秒キャッシュ。確かめられないときは 503・キャッシュなし（フロントはサヨを出さない） |
 | `GET /api/category-filter-posts` | `pages/api/category-filter-posts.ts` | カテゴリフィルタ投稿取得 |
 | `POST /api/revalidate` | `pages/api/revalidate.ts` | ISR Webhook（WordPress から呼び出し） |
 | `GET /media/*`（rewrite 先 `/api/media/*`） | `pages/api/media/[...path].ts` | WP の画像（`/wp-content/uploads/`）を `X-Origin-Secret` 付きで取得して返す。cms のホスト名を公開側へ出さない。画像拡張子・安全なパスのみ許可。`?w=<幅>`（許可幅のみ）があれば Cloudflare Images バインディングで WebP に縮小して返す（縮小不可時は原画像） |
@@ -306,6 +307,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `vodRelease.ts` | `getVodReleaseBySlug`, `getVodReleases` | VOD配信情報 CPT（`vod_release`）取得 |
 | `theaterRelease.ts` | `getTheaterReleaseBySlug`, `getTheaterReleases` | 劇場公開情報 CPT（`theater_release`）取得 |
 | `seasonalReview.ts` | `getSeasonalReviewBySlug`, `getSeasonalReviews` | 季節まとめ CPT（`seasonal_review`）取得 |
+| `sayoChatStatus.ts` | `getSayoChatStatus` / `parseSayoChatStatus` | サヨの表示・停止フラグ（`/wp-json/v1/sayo-chat-status`）。検証してフラグ同士の決まりに揃える。未設定・モック・失敗・型違いは null。再試行しない |
 | `homeCurated.ts` | `getHomeCuratedCollections` / `parseHomeCuratedResponse` | TOP キュレーション枠（`/wp-json/v1/home-curated`）。ACF オプションページで選んだ枠を解決済みで返す。取得失敗・未設定は空配列 |
 | `theaterList.ts` | `getTheaterList` | 劇場公開中の記事一覧専用カスタムエンドポイント（`/wp-json/v1/theater-list`）。ACF `cinema_info_filed.is_cinema_showing` で絞り込み、公開日順 / 新着 / 評価順のソートとページングをWP側で処理する。週次まとめ記事の `theater_release` CPT とは別物 |
 | `vodList.ts` | `getVodList` | VOD 一覧専用カスタムエンドポイント（`/wp-json/v1/vod-list`）。フィルター・ソート・ページネーションをサーバー側で処理 |

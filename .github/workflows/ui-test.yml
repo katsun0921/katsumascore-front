@@ -51,7 +51,7 @@ jobs:
       - name: サヨの利用規約の同意のテスト
         run: npm run test:sayo-consent
 
-      - name: サヨの本番クライアントのテスト
+      - name: サヨの本番クライアントと表示フラグの中継のテスト
         run: npm run test:sayo-chat
 
       # generated/wp-schema.d.ts は openapi/wp.yaml からの生成物。

@@ -180,7 +180,7 @@ TOP／リスト（ISR）
 | `useSayoStatus` | `src/hooks/` | フラグの取得（`/api/sayo-chat-status`） | — |
 | `useSayoSummary` / `useSayoSearch` / `useSayoTalk` / `useTypewriter` | `features/sayo/` | 取得・会話・1文字ずつの表示 | — |
 | `sayoChat.ts` | `src/libs/api/` | ai-chat の呼び出しと zod 検証 | — |
-| `sayo-chat-status.ts` | `src/pages/api/` | WP フラグの中継（30秒キャッシュ） | — |
+| `sayo-chat-status.ts` | `src/pages/api/` | WP フラグの中継（30秒キャッシュ。確かめられないときは 503・キャッシュなし）。取得は `libs/api/wordpress/endpoints/sayoChatStatus.ts` | — |
 | `sayo.ts` | `src/types/` | `SayoStatus`・`SayoSummary`・`SayoArticle`・`SayoExpression` など | — |
 
 - 1ディレクトリ1コンポーネント。全ディレクトリに `index.ts`、ルート要素に `data-component`。

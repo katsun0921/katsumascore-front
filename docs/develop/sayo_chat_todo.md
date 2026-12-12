@@ -58,7 +58,9 @@
 
 ### 7. G5 WordPressの表示・停止フラグ
 
-- WP側`/wp-json/v1/sayo-chat-status`（`katsumascore_wordpress_theme`）と、Nextの`/api/sayo-chat-status`（30秒キャッシュ）。取得に失敗したら出さない。`SayoStatus`の型とモックはある。
+- Nextの`/api/sayo-chat-status`（30秒キャッシュ）は作成済み（2026-12-12）。WPの失敗・型違い・タイムアウト（3秒）は503でキャッシュせず、フロントはサヨを出さない。テストは`tests/unit/sayo-chat-status.test.ts`。
+- WP側`/wp-json/v1/sayo-chat-status`（`katsumascore_wordpress_theme`）は、ブランチ`ccr-666d327f-w29w9v`にあり`main`に未マージ（2026-12-12確認）。マージと本番反映まで、本番の`/api/sayo-chat-status`は503を返し、サヨは出ない。
+- 開発（WPモック）では常に503になる。ローカルでサヨを出すときは開発者ツールのモックを使う。
 - WP側は別リポジトリ（`katsumascore_wordpress_theme`、`feature/*`ブランチ）。
 
 ### 8. G8 TOP・リストへの組み込み
