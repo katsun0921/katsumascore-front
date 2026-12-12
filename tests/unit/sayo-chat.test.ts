@@ -44,12 +44,11 @@ test('参加確認：no-store の GET で、参加済み・未参加を返す。
   await assert.rejects(client.getSession());
 });
 
-test('health と表示フラグを読む。表示フラグの404・HTMLは投げる（出さない側に倒れる）', async () => {
-  const { client, calls } = setup({ body: { enabled: false, mode: 'restricted' } }, { body: { visible: true, paused: false, message: null, resumeAt: null } }, { status: 404, text: '<html>' });
+test('health を読む。404・HTMLは投げる', async () => {
+  const { client, calls } = setup({ body: { enabled: false, mode: 'restricted' } }, { status: 404, text: '<html>' });
   assert.deepEqual(await client.getHealth(), { enabled: false });
-  assert.equal((await client.getStatus('ja')).visible, true);
-  assert.equal(calls[1].path, '/api/sayo-chat-status?lang=ja');
-  await rejectsWith(client.getStatus('ja'), 'error');
+  assert.equal(calls[0].path, '/api/chat/health');
+  await rejectsWith(client.getHealth(), 'error');
 });
 
 test('会話：avatarId と articleId を送り、記事カードを画面用に直す', async () => {

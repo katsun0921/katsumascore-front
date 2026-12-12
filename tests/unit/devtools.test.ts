@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { createDevToolsStore, DEV_TOOLS_STORAGE_KEY } from '../../src/libs/devtools/devToolsStore';
 import type { DevToolsStorage } from '../../src/libs/devtools/devToolsStore';
-import { resolveSayoClient } from '../../src/components/features/sayo/useSayoClient/resolveSayoClient';
+import { resolveSayoClient, resolveSayoFlags } from '../../src/components/features/sayo/useSayoClient/resolveSayoClient';
 import {
   SAYO_DEV_KEYS,
   SAYO_MOCK_SCENARIOS,
@@ -124,6 +124,20 @@ test('サヨのクライアント選択: シナリオの設定が mock の応答
   assert.deepEqual(await resolveSayoClient(unusedApiClient, pick('no-such-scenario')).getSession(), { joined: true, remaining: 30 });
 });
 
+test('サヨの表示・停止: 本番は環境変数、開発の mock はシナリオで決まる', () => {
+  const pick = (scenario: string, enabled = true) => createDevToolsStore(() => memoryStorage({ [DEV_TOOLS_STORAGE_KEY]: JSON.stringify({ [SAYO_DEV_KEYS.scenario]: scenario }) }), enabled);
+  const off = { enabled: false, paused: false };
+  const on = { enabled: true, paused: false };
+  const paused = { enabled: true, paused: true };
+  assert.deepEqual(resolveSayoFlags(off, pick('paused', false)), off);
+  assert.deepEqual(resolveSayoFlags(paused, pick('normal', false)), paused);
+  assert.deepEqual(resolveSayoFlags(off, pick('normal')), on);
+  assert.deepEqual(resolveSayoFlags(off, pick('paused')), paused);
+  assert.deepEqual(resolveSayoFlags(on, pick('hidden')), off);
+  assert.deepEqual(resolveSayoFlags(paused, pick('normal')), on);
+  assert.deepEqual(resolveSayoFlags(off, pick('no-such-scenario')), on);
+});
+
 test('UI確認シナリオ: 会話の status を強制するシナリオは、その status と表情 sorry を返す', async () => {
   const forced = SAYO_MOCK_SCENARIO_IDS.filter((id) => 'forceMessageStatus' in SAYO_MOCK_SCENARIOS[id].options);
   assert.ok(forced.length >= 7, '会話の status を強制するシナリオが足りない');
@@ -142,9 +156,10 @@ test('UI確認: 通常の返事の表情はサーバー側の値（記事あり�
   assert.equal((await client.sendMessage({ message: '見どころは？', articleId: 1201 })).expression, 'default');
 });
 
-test('UI確認シナリオ: シナリオIDは重複せず、ラベルと説明が空でない', () => {
+test('UI確認シナリオ: シナリオIDは重複せず、モックに定義したラベルと説明が空でない', () => {
   assert.equal(new Set(SAYO_MOCK_SCENARIO_IDS).size, SAYO_MOCK_SCENARIO_IDS.length);
   for (const id of SAYO_MOCK_SCENARIO_IDS) {
+    if (id === 'hidden') continue;
     assert.ok(SAYO_MOCK_SCENARIOS[id].label.length > 0, id);
     assert.ok(SAYO_MOCK_SCENARIOS[id].description.length > 0, id);
   }

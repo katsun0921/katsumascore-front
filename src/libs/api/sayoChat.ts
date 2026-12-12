@@ -10,7 +10,7 @@ import type { z } from 'zod';
 import { SayoChatError } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoArticle, SayoClient, SayoMessageResult, SayoMessageStatus, SayoSearchResult } from '@/types/sayo';
-import { healthSchema, messageResponseSchema, sessionSchema, statusSchema, summaryResponseSchema, toSitePath } from './sayoChat.schema';
+import { healthSchema, messageResponseSchema, sessionSchema, summaryResponseSchema, toSitePath } from './sayoChat.schema';
 import type { ArticleCard, MessageResponse } from './sayoChat.schema';
 
 const AVATAR_ID = 'sayo';
@@ -19,7 +19,6 @@ const AVATAR_ID = 'sayo';
 const MAX_MESSAGE_CHARS = 200;
 
 const CHAT_PATHS = {
-  status: '/api/sayo-chat-status',
   health: '/api/chat/health',
   session: '/api/chat/session',
   message: '/api/chat/message',
@@ -154,7 +153,6 @@ export const createSayoChatClient = (deps: SayoChatDeps = {}): SayoClient => {
   };
 
   return {
-    getStatus: (lang) => get(`${CHAT_PATHS.status}?lang=${lang}`, statusSchema),
     getHealth: () => get(CHAT_PATHS.health, healthSchema),
     getSession: () => get(CHAT_PATHS.session, sessionSchema),
     getSummary: (articleId) => postCounted(CHAT_PATHS.summary(articleId), {}, ({ ok, body }) => {

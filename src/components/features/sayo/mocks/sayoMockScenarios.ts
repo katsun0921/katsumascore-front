@@ -29,10 +29,14 @@ export const SAYO_API_MODE_ENABLED = false;
 export const SAYO_AVAILABLE_DATA_SOURCES: readonly SayoDataSource[] = SAYO_API_MODE_ENABLED ? SAYO_DATA_SOURCES : ['mock'];
 
 export type SayoMockScenario = {
-  label: string;
+  label?: string;
   /** 何を確かめるためのシナリオか（開発者ツールに出す） */
-  description: string;
+  description?: string;
   options: SayoMockOptions;
+  /** true で会話を止めた状態にする（本番の環境変数 NEXT_PUBLIC_SAYO_PAUSED の代わり。SayoProvider の paused に渡す） */
+  paused?: boolean;
+  /** true でサヨを出さない状態を再現する */
+  hidden?: boolean;
 };
 
 /** UI確認用シナリオ。キーがシナリオID（保存される値） */
@@ -42,14 +46,9 @@ export const SAYO_MOCK_SCENARIOS = {
   sessionError: { label: '参加確認の失敗', description: 'GET /session の通信失敗・503。未参加と同じ表示になる', options: { sessionFails: true } },
   lastOne: { label: '残り1回', description: '次の取得で残り0回になる。0回の直後の表示を確かめる', options: { remaining: 1 } },
   limitReached: { label: '残り0回', description: '回数を数える操作がすべて止まり、明日の案内が出る', options: { remaining: 0 } },
-  paused: {
-    label: '停止中（WP）',
-    description: 'WordPress の停止フラグ ON。自由入力だけ止まり、要約・候補は使える',
-    options: { status: { paused: true, message: '今月の会話の上限に達したため、サヨはお休み中です。12月1日から再開します。', resumeAt: '2026-12-01T00:00:00+09:00' } },
-  },
+  paused: { label: '停止中', description: '自由入力・会話を止める。要約・候補は使える', options: {}, paused: true },
+  hidden: { options: {}, hidden: true },
   closed: { label: '受付終了（health）', description: 'health.enabled: false。自由入力だけ止まる', options: { healthEnabled: false } },
-  hidden: { label: '非表示（WP）', description: 'WordPress の表示フラグ OFF。サヨのUIが何も出ない', options: { status: { visible: false } } },
-  statusError: { label: '表示フラグの取得失敗', description: 'WordPress フラグの取得に失敗。出さない側に倒れる', options: { statusFails: true } },
   slow: { label: '遅い応答', description: '応答に数秒かかる。考え中の表示・二重送信の防止を確かめる', options: { delayMs: 1500 } },
   noMatch: { label: 'no_match', description: '会話が no_match（記事に該当なし）。表情は sorry', options: { forceMessageStatus: 'no_match' } },
   tooLong: { label: 'too_long', description: '会話が too_long（200字超）', options: { forceMessageStatus: 'too_long' } },

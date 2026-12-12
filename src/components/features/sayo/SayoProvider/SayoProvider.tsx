@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { useLocale } from '@/i18n/provider';
 import { SayoContext } from '@/components/features/sayo/useSayo';
@@ -9,7 +9,7 @@ import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
 import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
 import { sayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoClient, SayoConsentScreenProps, SayoStatus, SayoSummary } from '@/types/sayo';
+import type { SayoClient, SayoConsentScreenProps, SayoSummary } from '@/types/sayo';
 
 /** Storybook・確認用：最初から開いておく状態 */
 export type SayoInitialState = {
@@ -35,6 +35,11 @@ export type SayoProviderProps = {
   chips: string[];
   /** リストページのカテゴリ（例：映画）。TOPは未指定 */
   category?: string;
+  /**
+   * true で LLM を使う操作（自由入力・質問）だけ止め、既定の案内を出す。本番は環境変数 NEXT_PUBLIC_SAYO_PAUSED（SayoRoot が渡す）。
+   * 表示する・しないは、このコンポーネントを描くかどうかで決まる（SayoRoot）
+   */
+  paused?: boolean;
   /** 残り回数の初期値（/session の remaining） */
   initialRemaining?: number;
   initial?: SayoInitialState;
@@ -43,17 +48,18 @@ export type SayoProviderProps = {
    * <dialog> のパターンにするときは SayoConsentDialog を渡す
    */
   ConsentScreen?: ComponentType<SayoConsentScreenProps>;
-  children: ReactNode;
+  /** ページ本体を別に描く SayoRoot にサヨの状態を渡す */
+  onContextChange?: (value: SayoContextValue | null) => void;
+  children?: ReactNode;
 };
 
 /**
- * サヨのUI全体の状態を持つ。フラグを読み、モーダルとノベル画面を描く。
+ * サヨのUI全体の状態を持つ。参加を確認し、モーダルとノベル画面を描く。
  * 参加済みで利用規約に未同意の場合は、要約・探す操作の前に同意画面を出し、同意してから続ける。
  * docs/develop/sayo_chat_spec.md §4・§7
  */
-export const SayoProvider = ({ client, chips, category, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, children }: SayoProviderProps) => {
+export const SayoProvider = ({ client, chips, category, paused = false, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, onContextChange, children }: SayoProviderProps) => {
   const locale = useLocale();
-  const [status, setStatus] = useState<SayoStatus | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);
   const [health, setHealth] = useState<boolean | null>(null);
   // ai-chat が 503 disabled を返したか。返したら、画面を開き直すまで回数を数える操作をすべて止める
@@ -96,21 +102,10 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     trigger.current?.focus();
   }, []);
 
-  // フラグはマウント後に読む（CSR）。取得に失敗したら出さない
+  // 参加確認はマウント後に行う（CSR）。ja 以外では ai-chat へ通信しない。回数は数えない。
+  // 失敗（通信・503）も、理由を区別せず参加していない扱いにする
   useEffect(() => {
     if (locale !== 'ja') return undefined;
-    let alive = true;
-    client.getStatus(locale)
-      .then((s) => { if (alive) setStatus(s); })
-      .catch(() => { if (alive) setStatus(null); });
-    return () => { alive = false; };
-  }, [client, locale]);
-
-  // 参加確認は、表示フラグが ON のときだけ行う（出さないときは ai-chat へ通信しない）。回数は数えない。
-  // 失敗（通信・503）も、理由を区別せず参加していない扱いにする
-  const flagVisible = status?.visible === true;
-  useEffect(() => {
-    if (locale !== 'ja' || !flagVisible) return undefined;
     let alive = true;
     client.getSession()
       .then((s) => {
@@ -120,7 +115,7 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
       })
       .catch(() => { if (alive) setJoined(false); });
     return () => { alive = false; };
-  }, [client, locale, flagVisible]);
+  }, [client, locale]);
 
   const markSessionExpired = useCallback(() => {
     setJoined(false);
@@ -141,17 +136,18 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     return failure;
   }, [reportFailure]);
 
-  const visible = locale === 'ja' && flagVisible && joined !== null;
+  // 参加確認が終わるまでは出さない（出してから消すとちらつくため）
+  const visible = locale === 'ja' && joined !== null;
 
   const block = useMemo<SayoBlockReason>(() => {
     // 参加していない間は、要約・候補・詳しく知りたい・会話のすべてを止める（通信しない）
     if (joined === false) return 'notJoined';
     if (stopped) return 'stopped';
-    if (status?.paused) return 'paused';
+    if (paused) return 'paused';
     if (health === false) return 'closed';
     if (remaining <= 0) return 'limit';
     return null;
-  }, [joined, status, stopped, health, remaining]);
+  }, [joined, paused, stopped, health, remaining]);
 
   const ensureHealth = useCallback(async () => {
     if (health !== null) return health;
@@ -296,9 +292,13 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [visible, joined, initial, openSearch]);
 
   const value = useMemo<SayoContextValue>(() => ({
-    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
+    client, summaryCache, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+  }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+
+  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す
+  useLayoutEffect(() => { onContextChange?.(value); }, [onContextChange, value]);
+  useLayoutEffect(() => () => onContextChange?.(null), [onContextChange]);
 
   return (
     <SayoContext.Provider value={value}>

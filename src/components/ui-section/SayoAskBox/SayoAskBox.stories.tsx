@@ -32,7 +32,7 @@ export const List: Story = { args: { category: '映画' } };
 export const Paused: Story = {
   args: {
     onSubmit: undefined,
-    notice: <SayoPausedNotice reason='paused' tone='dark' message='今月の会話の上限に達したため、サヨはお休み中です。' resumeAt='2026-12-01T00:00:00+09:00' />,
+    notice: <SayoPausedNotice reason='paused' tone='dark' />,
   },
 };
 

@@ -120,8 +120,6 @@ export const SayoNovelStage = () => {
             <SayoPausedNotice
               reason={sayo.block}
               tone='dark'
-              message={sayo.block === 'paused' ? sayo.status?.message : null}
-              resumeAt={sayo.block === 'paused' ? sayo.status?.resumeAt : null}
             />
           )}
           <div className='sayoNovelStage__choices'>

@@ -59,16 +59,18 @@
 ### 7. G5 表示・停止の切り替え（2026-12-12に変更：フロントのデプロイで行う）
 
 - ~~WP側`/wp-json/v1/sayo-chat-status`と、Nextの`/api/sayo-chat-status`（30秒キャッシュ）~~ → WordPressのフラグは使わない。表示・停止は、ビルド時の環境変数`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`（`1`だけオン、未設定はオフ）で切り替える。仕様は[仕様書](sayo_chat_spec.md)の§4.1。
-- やること：
-  - 環境変数の判定を1か所（`src/libs/`）にまとめ、表示がオフなら`SayoProvider`以下を`next/dynamic`で読み込まない（サヨのチャンクを配信しない・ai-chatへ通信しない）。
-  - `SayoClient.getStatus`・`SayoStatus`の取得をやめ、停止は環境変数から渡す。案内文・再開予定は設定せず、既定文だけにする。
-  - 開発者ツール・Storybookの「停止中」「非表示」「表示フラグの取得失敗」を、環境変数に代わる設定に置き換える（取得失敗は無くなる）。
-  - `deploy-cloudflare-workers.yml`のビルドの手順で、Repository variables（`vars.SAYO_ENABLED`・`vars.SAYO_PAUSED`）を`NEXT_PUBLIC_SAYO_*`として渡す。
+- 実装済み（2026-12-12）：
+  - 環境変数は`SayoRoot`の1か所で読む。ページ本体は先に描き、本番の表示がオンのときだけサヨの処理を`SayoConnectedProvider`で遅延読み込みする。
+  - `SayoClient.getStatus`・`SayoStatus`をやめ、停止は`SayoProvider`の`paused`で受け取る。`SayoPausedNotice`は既定文だけにした。
+  - 開発者ツールの「通常」「停止中」「非表示」は`resolveSayoFlags`で反映する。Storybookは引数`paused`・`enabled`で再現する。
+  - `deploy-cloudflare-workers.yml`で、Repository variables（`vars.SAYO_ENABLED`・`vars.SAYO_PAUSED`）を`NEXT_PUBLIC_SAYO_*`として渡す。
+- 残り：GitHubのRepository variablesを登録する（本番で出すとき`SAYO_ENABLED=1`）。G8でTOP・リストを`SayoRoot`で包む。
 - 作りかけていた中継API（#333）は閉じる。WP側のブランチ（`katsumascore_wordpress_theme`の`ccr-666d327f-w29w9v`）もマージしない。
 
 ### 8. G8 TOP・リストへの組み込み
 
-- `HomeTemplate`・`ListTemplate`で、`SayoGate`の内側からカードに`SayoCardAction`を渡し、入口（`SayoEntry`）を置く。`ja`だけ。
+- `HomeTemplate`・`ListTemplate`を`SayoRoot`で包み、`SayoGate`の内側からカードに`SayoCardAction`を渡し、入口（`SayoEntry`）を置く。`ja`だけ。
+- G8で`SayoEntry`・`SayoCardAction`の読み込み方を決め、表示オフの本番ビルドではこの2つを含むサヨのUIのJavaScriptが配信されないことを確認する。テンプレートから直接 import すると、この2つのコードが表示オフのビルドにも入る。
 - ページ本体のISR・キャッシュを変えない。`SayoGate`・`SayoCardAction`・`SayoEntry`は作ってある。
 
 ### 9. G10 本番での疎通確認（最後）

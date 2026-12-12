@@ -1,5 +1,5 @@
 /**
- * ai-chat（/api/chat/*）と /api/sayo-chat-status の応答の zod スキーマ。
+ * ai-chat（/api/chat/*）の応答の zod スキーマ。
  * 正本は katsumascore-ai-chat の schema/api.schema.json・article.schema.json。
  *
  * 【仮】と書いたものは、ai-chat に API とスキーマがまだ無い（2026-12-12 時点）。
@@ -64,12 +64,4 @@ export const summaryResponseSchema = z.object({
   recommendFor: z.string(),
   moodTags: z.array(z.string()),
   remaining,
-});
-
-/** GET /api/sayo-chat-status（G5 で作る） */
-export const statusSchema = z.object({
-  visible: z.boolean(),
-  paused: z.boolean(),
-  message: z.string().nullable(),
-  resumeAt: z.string().nullable(),
 });

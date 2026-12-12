@@ -1,2 +1,3 @@
 export { useSayoClient } from './useSayoClient';
-export { resolveSayoClient } from './resolveSayoClient';
+export { resolveSayoClient, resolveSayoFlags } from './resolveSayoClient';
+export type { SayoFlags } from './resolveSayoClient';

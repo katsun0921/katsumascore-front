@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoClient, SayoSearchResult, SayoStatus, SayoSummary } from '@/types/sayo';
+import type { SayoClient, SayoSearchResult, SayoSummary } from '@/types/sayo';
 
 /** 探した結果の状態（モーダル・ノベル画面で共有） */
 export type SayoSearchState = {
@@ -56,9 +56,7 @@ export type SayoSummaryCache = {
 export type SayoContextValue = {
   summaryCache: SayoSummaryCache;
   client: SayoClient;
-  /** フラグ（取得前・失敗は null） */
-  status: SayoStatus | null;
-  /** サヨのUIを出してよいか（ja・取得済み・visible） */
+  /** サヨのUIを出してよいか（ja・参加確認が終わった） */
   visible: boolean;
   /** 候補ボタンの文言 */
   chips: string[];

@@ -22,6 +22,10 @@ export type SayoStoryFrameProps = {
   view: 'top' | 'list';
   options?: SayoMockOptions;
   initial?: SayoInitialState;
+  /** 停止の環境変数（NEXT_PUBLIC_SAYO_PAUSED）がオンのとき */
+  paused?: boolean;
+  /** false で、表示の環境変数がオフのとき（SayoRoot が SayoProvider を描かない）と同じにする */
+  enabled?: boolean;
   /** 同意画面のパターン（details＝SayoConsentModal／dialog＝SayoConsentDialog）。既定は details */
   consent?: 'details' | 'dialog';
 };
@@ -33,7 +37,7 @@ const toPost = (a: SayoArticle): Post => ({
 
 const chips = sayoMockChips.map((c) => c.label);
 
-export const SayoStoryFrame = ({ view, options, initial, consent = 'details' }: SayoStoryFrameProps) => {
+export const SayoStoryFrame = ({ view, options, initial, paused = false, enabled = true, consent = 'details' }: SayoStoryFrameProps) => {
   const client = useMemo(() => createSayoMockClient(options), [options]);
   const ids = sayoMockArticles.map((a) => a.id);
   const isList = view === 'list';
@@ -42,37 +46,39 @@ export const SayoStoryFrame = ({ view, options, initial, consent = 'details' }: 
   const listIds = pool.map((a) => a.id);
   const [lead, ...rest] = pool;
   const ConsentScreen = consent === 'dialog' ? SayoConsentDialog : SayoConsentModal;
+  const page = isList ? (
+    <div className='min-h-screen bg-[var(--color-bg)]'>
+      <div className='bg-[var(--color-secondary)] px-4 py-8 text-[color:var(--color-text-inverse)]'>
+        <p className='text-[length:var(--font-size-caption)] text-[color:var(--color-accent-strong)]'>MOVIE</p>
+        <h1 className='text-[length:var(--font-size-h1)] font-bold'>映画</h1>
+      </div>
+      <div className='mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8'>
+        <SayoEntry />
+        <PostCardImgLeft post={toPost(lead)} action={<SayoCardAction articleId={lead.id} title={lead.title} groupIds={listIds} size='long' />} />
+        <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
+          {rest.map((a) => (
+            <PostCardImgTop key={a.id} post={toPost(a)} action={<SayoCardAction articleId={a.id} title={a.title} groupIds={listIds} />} />
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div className='min-h-screen bg-[var(--color-bg-dark)] py-6 text-[color:var(--color-text-inverse)]'>
+      <div className='px-4 pb-4'>
+        <SayoEntry />
+      </div>
+      <h2 className='px-4 pb-3 text-[length:var(--font-size-h3)] font-bold'>最新レビュー</h2>
+      <div className='flex gap-3 overflow-x-auto px-4 pb-2'>
+        {sayoMockArticles.map((a) => (
+          <HomeCard key={a.id} post={toPost(a)} action={<SayoCardAction articleId={a.id} title={a.title} groupIds={ids} />} />
+        ))}
+      </div>
+    </div>
+  );
+  if (!enabled) return page;
   return (
-    <SayoProvider client={client} chips={chips} category={category} initialRemaining={options?.remaining} initial={initial} ConsentScreen={ConsentScreen}>
-      {isList ? (
-        <div className='min-h-screen bg-[var(--color-bg)]'>
-          <div className='bg-[var(--color-secondary)] px-4 py-8 text-[color:var(--color-text-inverse)]'>
-            <p className='text-[length:var(--font-size-caption)] text-[color:var(--color-accent-strong)]'>MOVIE</p>
-            <h1 className='text-[length:var(--font-size-h1)] font-bold'>映画</h1>
-          </div>
-          <div className='mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8'>
-            <SayoEntry />
-            <PostCardImgLeft post={toPost(lead)} action={<SayoCardAction articleId={lead.id} title={lead.title} groupIds={listIds} size='long' />} />
-            <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
-              {rest.map((a) => (
-                <PostCardImgTop key={a.id} post={toPost(a)} action={<SayoCardAction articleId={a.id} title={a.title} groupIds={listIds} />} />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className='min-h-screen bg-[var(--color-bg-dark)] py-6 text-[color:var(--color-text-inverse)]'>
-          <div className='px-4 pb-4'>
-            <SayoEntry />
-          </div>
-          <h2 className='px-4 pb-3 text-[length:var(--font-size-h3)] font-bold'>最新レビュー</h2>
-          <div className='flex gap-3 overflow-x-auto px-4 pb-2'>
-            {sayoMockArticles.map((a) => (
-              <HomeCard key={a.id} post={toPost(a)} action={<SayoCardAction articleId={a.id} title={a.title} groupIds={ids} />} />
-            ))}
-          </div>
-        </div>
-      )}
+    <SayoProvider client={client} chips={chips} category={category} paused={paused} initialRemaining={options?.remaining} initial={initial} ConsentScreen={ConsentScreen}>
+      {page}
     </SayoProvider>
   );
 };

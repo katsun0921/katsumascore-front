@@ -14,13 +14,11 @@ export type SayoEntryProps = {
 export const SayoEntry = ({ className }: SayoEntryProps) => {
   const sayo = useSayoOptional();
   if (!sayo?.visible) return null;
-  const { chips, category, block, status, openSearch } = sayo;
+  const { chips, category, block, openSearch } = sayo;
   const notice = block ? (
     <SayoPausedNotice
       reason={block}
       tone='dark'
-      message={block === 'paused' ? status?.message : null}
-      resumeAt={block === 'paused' ? status?.resumeAt : null}
     />
   ) : undefined;
   return (

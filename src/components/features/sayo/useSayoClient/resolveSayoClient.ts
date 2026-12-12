@@ -8,6 +8,7 @@ import {
   SAYO_MOCK_SCENARIOS,
   SAYO_MOCK_SCENARIO_IDS,
 } from '@/components/features/sayo/mocks/sayoMockScenarios';
+import type { SayoMockScenario } from '@/components/features/sayo/mocks/sayoMockScenarios';
 
 /**
  * 使う SayoClient を決める。
@@ -23,4 +24,23 @@ export const resolveSayoClient = (apiClient: SayoClient, store: DevToolsStore = 
   if (source === 'api') return apiClient;
   const scenario = store.getChoice(SAYO_DEV_KEYS.scenario, SAYO_MOCK_SCENARIO_IDS, 'normal');
   return createSayoMockClient(SAYO_MOCK_SCENARIOS[scenario].options);
+};
+
+export type SayoFlags = {
+  enabled: boolean;
+  paused: boolean;
+};
+
+/**
+ * サヨを表示するか、会話を止めるかを決める。
+ * 本番と実APIの疎通確認はビルド時の設定を使う。開発の mock はシナリオから決める。
+ * @param flags SayoRoot が環境変数から読んだ表示・停止の設定
+ * @param store 設定ストア（テストで差し替える）
+ */
+export const resolveSayoFlags = (flags: SayoFlags, store: DevToolsStore = devToolsStore): SayoFlags => {
+  if (!store.enabled) return flags;
+  const source = store.getChoice(SAYO_DEV_KEYS.dataSource, SAYO_AVAILABLE_DATA_SOURCES, 'mock');
+  if (source === 'api') return flags;
+  const scenario: SayoMockScenario = SAYO_MOCK_SCENARIOS[store.getChoice(SAYO_DEV_KEYS.scenario, SAYO_MOCK_SCENARIO_IDS, 'normal')];
+  return { enabled: !scenario.hidden, paused: scenario.paused === true };
 };

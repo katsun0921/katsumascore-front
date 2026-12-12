@@ -9,21 +9,22 @@ import { sayoMockChips } from '@/mocks/sayo';
 import type { Post } from '@/types/post';
 import { SayoCardAction } from './SayoCardAction';
 
+/** visible: false は、表示の環境変数がオフのとき（SayoRoot が SayoProvider を描かない）と同じ */
 const Frame = ({ post, visible = true }: { post: Post; visible?: boolean }) => {
-  const client = useMemo(() => createSayoMockClient({ status: { visible } }), [visible]);
+  const client = useMemo(() => createSayoMockClient(), []);
   const action = <SayoCardAction articleId={1203} title={post.title} />;
-  return (
-    <SayoProvider client={client} chips={sayoMockChips.map((c) => c.label)}>
-      <div className='flex flex-wrap items-start gap-6'>
-        <div className='bg-[var(--color-bg-dark)] p-4'>
-          <HomeCard post={post} action={action} />
-        </div>
-        <div className='w-80'>
-          <PostCardImgTop post={post} action={action} />
-        </div>
+  const cards = (
+    <div className='flex flex-wrap items-start gap-6'>
+      <div className='bg-[var(--color-bg-dark)] p-4'>
+        <HomeCard post={post} action={action} />
       </div>
-    </SayoProvider>
+      <div className='w-80'>
+        <PostCardImgTop post={post} action={action} />
+      </div>
+    </div>
   );
+  if (!visible) return cards;
+  return <SayoProvider client={client} chips={sayoMockChips.map((c) => c.label)}>{cards}</SayoProvider>;
 };
 
 const meta = {
@@ -42,5 +43,5 @@ export const LongTitle: Story = { args: { post: mockPostLongTitle } };
 
 export const NoImage: Story = { args: { post: mockPostNoImage } };
 
-/** 表示フラグ OFF：ボタンが出ず、カードは従来どおり */
+/** 表示の環境変数がオフ（SayoProvider なし）：ボタンが出ず、カードは従来どおり */
 export const Hidden: Story = { args: { visible: false } };
