@@ -56,10 +56,15 @@
 - ユニット：クライアントの検証・200字の数え方・自動の再送をしないことは、G4で追加した（`tests/unit/sayo-chat.test.ts`）。残りは、書き出しが画面と同じで合言葉を含まない、シート用の10列の崩れ。
 - E2E（モック）：参加URLの鍵→質問→回答→記事カード→コピーの中身が画面と一致。
 
-### 7. G5 WordPressの表示・停止フラグ
+### 7. G5 表示・停止の切り替え（2026-12-12に変更：フロントのデプロイで行う）
 
-- WP側`/wp-json/v1/sayo-chat-status`（`katsumascore_wordpress_theme`）と、Nextの`/api/sayo-chat-status`（30秒キャッシュ）。取得に失敗したら出さない。`SayoStatus`の型とモックはある。
-- WP側は別リポジトリ（`katsumascore_wordpress_theme`、`feature/*`ブランチ）。
+- ~~WP側`/wp-json/v1/sayo-chat-status`と、Nextの`/api/sayo-chat-status`（30秒キャッシュ）~~ → WordPressのフラグは使わない。表示・停止は、ビルド時の環境変数`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`（`1`だけオン、未設定はオフ）で切り替える。仕様は[仕様書](sayo_chat_spec.md)の§4.1。
+- やること：
+  - 環境変数の判定を1か所（`src/libs/`）にまとめ、表示がオフなら`SayoProvider`以下を`next/dynamic`で読み込まない（サヨのチャンクを配信しない・ai-chatへ通信しない）。
+  - `SayoClient.getStatus`・`SayoStatus`の取得をやめ、停止は環境変数から渡す。案内文・再開予定は設定せず、既定文だけにする。
+  - 開発者ツール・Storybookの「停止中」「非表示」「表示フラグの取得失敗」を、環境変数に代わる設定に置き換える（取得失敗は無くなる）。
+  - `deploy-cloudflare-workers.yml`のビルドの手順で、Repository variables（`vars.SAYO_ENABLED`・`vars.SAYO_PAUSED`）を`NEXT_PUBLIC_SAYO_*`として渡す。
+- 作りかけていた中継API（#333）は閉じる。WP側のブランチ（`katsumascore_wordpress_theme`の`ccr-666d327f-w29w9v`）もマージしない。
 
 ### 8. G8 TOP・リストへの組み込み
 
@@ -83,7 +88,7 @@
 
 1. G6の残り（本番ビルドの確認）と、ai-chatのスキーマ確定後のG4の調整
 2. G3・G7・G9（モックで動かして試験する）
-3. G5・G8（組み込み。WP側は別PR）
+3. G5・G8（組み込み。表示・停止はフロントの環境変数）
 4. G10（ai-chatの本番反映のあと）
 
 ai-chat側のAPIが本番に反映されるまでは、フロントの表示・操作をモックで確認する。G4の実行時検証はai-chatのスキーマに揃える。テスターへの案内は、G3の書き出し、G10の疎通確認、シートへの貼り付け確認（V7c）が済んでから行う。
