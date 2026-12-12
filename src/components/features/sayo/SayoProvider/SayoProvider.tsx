@@ -146,8 +146,8 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   const block = useMemo<SayoBlockReason>(() => {
     // 参加していない間は、要約・候補・詳しく知りたい・会話のすべてを止める（通信しない）
     if (joined === false) return 'notJoined';
-    if (status?.paused) return 'paused';
     if (stopped) return 'stopped';
+    if (status?.paused) return 'paused';
     if (health === false) return 'closed';
     if (remaining <= 0) return 'limit';
     return null;
@@ -166,15 +166,14 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [client, health]);
 
   const openSummary = useCallback((id: number, ids: number[], el?: HTMLElement | null) => {
-    // 参加していないときは開かない（要約を取りに行かない）
-    if (!joined) return;
+    if (!joined || stopped) return;
     trigger.current = el ?? null;
     withConsent(() => {
       const list = ids.includes(id) ? ids : [id, ...ids];
       setNovel(null);
       setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
     });
-  }, [joined, withConsent]);
+  }, [joined, stopped, withConsent]);
 
   const runSearch = useCallback(async (search: SayoSearchState) => {
     const update = (patch: Partial<SayoSearchState>) => setModal((m) => (
@@ -211,12 +210,13 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [category, joined, runSearch, withConsent]);
 
   const showSummaryInSearch = useCallback((id: number) => {
+    if (stopped) return;
     setModal((m) => {
       if (!m || m.kind !== 'search' || !m.search.result) return m;
       const ids = m.search.result.articles.map((a) => a.id);
       return { kind: 'summary', ids, index: Math.max(0, ids.indexOf(id)), search: m.search };
     });
-  }, []);
+  }, [stopped]);
 
   const revealSearch = useCallback(() => {
     setModal((m) => (m && m.kind === 'search' ? { kind: 'search', search: { ...m.search, revealed: true } } : m));
@@ -227,19 +227,20 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, []);
 
   const step = useCallback((delta: number) => {
+    if (stopped) return;
     setModal((m) => {
       if (!m || m.kind !== 'summary') return m;
       const index = m.index + delta;
       if (index < 0 || index >= m.ids.length) return m;
       return { ...m, index };
     });
-  }, []);
+  }, [stopped]);
 
   const openNovel = useCallback(() => {
-    if (!modal) return;
+    if (!modal || stopped) return;
     if (modal.kind === 'summary') setNovel({ kind: 'post', id: modal.ids[modal.index], search: modal.search });
     else setNovel({ kind: 'search', search: modal.search });
-  }, [modal]);
+  }, [modal, stopped]);
 
   const talkAbout = useCallback((id: number) => {
     setNovel((n) => (n ? { kind: 'post', id, search: n.search } : n));

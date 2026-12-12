@@ -23,6 +23,8 @@ export type SayoMockOptions = {
   forceMessageStatus?: SayoMessageStatus;
   /** 要約・候補・自由入力の取得を、この種類の失敗にする（session_expired・disabled など） */
   forceFetchFailure?: SayoFailureStatus;
+  /** 要約取得が呼ばれたことを Storybook のテストで記録する */
+  onSummaryRequest?: (id: number) => void;
   /** 応答の遅さ（ミリ秒）。Storybook のテストでは 0 にする */
   delayMs?: number;
 };
@@ -96,6 +98,7 @@ export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => 
       return opts.joined === false ? { joined: false } : { joined: true, remaining };
     },
     getSummary: async (id) => {
+      opts.onSummaryRequest?.(id);
       await wait(delay);
       failIfForced();
       // 要約も1日の利用回数に数える（本番の仕様）。0回なら取れない

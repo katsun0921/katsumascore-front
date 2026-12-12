@@ -25,5 +25,6 @@ export const messages = {
   },
   others: { ja: 'ほかの気分で探す', en: 'Try another mood' },
   error: { ja: '返事を受け取れませんでした。時間をおいて、もう一度お試しください。', en: 'Could not get a reply. Please try again later.' },
+  summaryTitle: { ja: '作品の要約', en: 'Summary' },
   loading: { ja: '読み込み中', en: 'Loading' },
 } as const;

@@ -20,7 +20,7 @@ export type NovelLog = { who: 'sayo' | 'user'; text: string; hidden?: boolean; i
 export type NovelTexts = {
   thinking: string;
   openPost: (title: string, summary: string) => string;
-  openSearch: (reply: string) => string;
+  openSearch: (reply: string, category?: string) => string;
   choices: (title: string) => NovelChoice[];
   moodLabel: (chip: string) => string;
 };
@@ -68,7 +68,7 @@ const systemOfFailure = (status: SayoFailureStatus): NovelSystem => (NOTICE_FAIL
  * 探した結果の話は棚に作品を並べ、候補ボタンで探し直せる（LLMなし）。
  */
 export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, texts: NovelTexts): NovelTalk => {
-  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, markSessionExpired, handleRequestError, reportFailure } = sayo;
+  const { client, summaryCache, setRemaining, ensureHealth, category, chips, remaining, block, markSessionExpired, handleRequestError, reportFailure } = sayo;
   const [speaker, setSpeaker] = useState<'sayo' | 'user'>('sayo');
   const [text, setText] = useState('');
   const [thinking, setThinking] = useState(true);
@@ -105,8 +105,8 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   }, []);
 
   /** 探した結果を出す。結末に触れる結果（モーダルで開いていないもの）は伏せる */
-  const saySearch = useCallback((result: SayoSearchResult, revealed: boolean) => {
-    const line = texts.openSearch(result.reply);
+  const saySearch = useCallback((result: SayoSearchResult, searchCategory?: string, revealed = false) => {
+    const line = texts.openSearch(result.reply, searchCategory);
     if (result.spoiler && !revealed) { sayoSaysSpoiler(line, 'secret'); return; }
     sayoSays(line, result.articles.length ? 'recommend' : 'sorry');
     // texts は描画ごとに作られるため依存に入れない
@@ -122,6 +122,8 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   // 残り回数は取得の直前に読む（依存に入れると回数が変わるたびに読み直してしまう）
   const remainingRef = useRef(remaining);
   useEffect(() => { remainingRef.current = remaining; }, [remaining]);
+  const blockRef = useRef(block);
+  useEffect(() => { blockRef.current = block; }, [block]);
 
   // 作品が切り替わったら表示を考え中に戻す（エフェクト内で同期的に setState しないよう描画中に行う）
   const [prevPostId, setPrevPostId] = useState(postId);
@@ -144,8 +146,8 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       }, 0);
       return () => clearTimeout(id);
     }
-    // 残り0回では、新しい要約を取りに行かない（要約も1日の利用回数に数えるため）
-    if (remainingRef.current <= 0) {
+    // 停止中・残り0回は、新しい要約を取りに行かない
+    if (blocksCountedActions(blockRef.current) || remainingRef.current <= 0) {
       const id = setTimeout(() => { setThinking(false); setExpression('sorry'); setText(''); }, 0);
       return () => clearTimeout(id);
     }
@@ -172,11 +174,11 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
   // 探した結果の話：結果を棚に並べる
   useEffect(() => {
     if (novel.kind !== 'search' || !novel.search.result) return undefined;
-    const { query, result, revealed } = novel.search;
+    const { query, result, category: searchCategory, revealed } = novel.search;
     const id = setTimeout(() => {
       setTitle(query);
       setShelf(result.articles);
-      saySearch(result, revealed === true);
+      saySearch(result, searchCategory, revealed);
     }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,8 +197,6 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
 
   const applyMessage = (r: SayoMessageResult, current: SayoArticle | undefined) => {
     if (r.remaining !== undefined) setRemaining(r.remaining);
-    // 停止中・全体の上限は、画面全体の状態にする（案内を出し、入力と選択肢を止める）
-    if (r.status === 'disabled' || r.status === 'limit_global') reportFailure(r.status);
     const sys = SYSTEM_BY_STATUS[r.status];
     if (sys) { setThinking(false); setExpression('sorry'); setSystem(sys); return; }
     if (r.status.startsWith('limit') || r.status === 'disabled') { setThinking(false); setExpression('sorry'); setText(''); return; }
@@ -215,7 +215,7 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       if (r.remaining !== undefined) setRemaining(r.remaining);
       if (stale()) return;
       setSearchQuery(choice.message); setTitle(choice.message); setShelf(r.articles);
-      saySearch(r, false);
+      saySearch(r, category);
       return;
     }
     const open = await ensureHealth();
@@ -230,10 +230,12 @@ export const useNovelTalk = (sayo: SayoContextValue, novel: SayoNovelState, text
       if (r.remaining !== undefined) setRemaining(r.remaining);
       if (stale()) return;
       setShelf(r.articles);
-      saySearch(r, false);
+      saySearch(r);
       return;
     }
     const r = await client.sendMessage({ message: choice.message, articleId: postId });
+    // 作品を切り替えたあとでも、停止中と全体の上限は画面全体に反映する
+    if (r.status === 'disabled' || r.status === 'limit_global') reportFailure(r.status);
     if (r.status === 'session_expired') {
       restore();
       markSessionExpired();

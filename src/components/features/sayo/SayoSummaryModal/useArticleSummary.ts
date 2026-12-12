@@ -13,11 +13,11 @@ export type ArticleSummaryState = {
 
 /**
  * 承認済み要約を取得する（LLMなし。1日の利用回数には数える）。id が変わるたびに読み直す。
- * canFetch が false のとき（残り0回）は、新しい要約を取得しない。読み込み済みの要約は、取得で回数が0になっても表示し続ける
+ * canFetch が false のとき（停止中・残り0回など）は、取得済みの要約だけ表示する
  * @param client SayoClient
  * @param id 記事ID。null なら読まない
  * @param onRemaining 応答に残り回数があれば受け取る（要約も利用回数に数えるため）
- * @param canFetch 新しく取得してよいか（残り回数が1以上）
+ * @param canFetch 新しく取得してよいか
  * @param cache 取得済みの要約。あれば取得せずに使い、取得したら入れる（ノベル画面と共有する）
  * @param onError 取得の失敗を状態に反映し（期限切れ・残り0）、失敗の種類を返す
  */
