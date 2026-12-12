@@ -1,6 +1,6 @@
 # サヨ（AI映画店主）UI Todo（案G）
 
-2026-12-11更新。全体計画は[phases.md](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/phases.md)の1c-2（G1〜G10）、受け入れ条件は[フロント実装手順書](sayo_chat_front_guide.md)を参照する。手順書の正本はai-chatの`docs/front-implementation-guide.md`。初回同意（G11）は[フロント仕様](sayo_chat_spec.md)の§3.1を参照する。
+2026-12-12更新。全体計画は[phases.md](https://github.com/katsun0921/katsumascore-ai-chat/blob/main/docs/phases.md)の1c-2（G1〜G10）、受け入れ条件は[フロント実装手順書](sayo_chat_front_guide.md)を参照する。手順書の正本はai-chatの`docs/front-implementation-guide.md`。初回同意（G11）は[フロント仕様](sayo_chat_spec.md)の§3.1を参照する。
 
 ## 前提
 
@@ -30,9 +30,8 @@
 
 ### 2. G4 本番の`SayoClient`
 
-- `src/libs/api/sayoChat.ts`を作る。zodで検証し、合わないときは`error`。HTTPのコードにかかわらず本文を読む。相対パスだけ。
-- 関数：参加確認`GET /session`、要約`POST /articles/{id}/summary`、候補`POST`、会話`POST /message`、`GET /health`。
-- 要約・候補は`requestId`を付ける。同じ`requestId`を別の記事・条件に使わない。
+- 2026-12-12に`src/libs/api/sayoChat.ts`を実装した（ページへの接続はG8）。テストは`npm run test:sayo-chat`。決まりは[フロント仕様](sayo_chat_spec.md)の§7.4。
+- **残り（ai-chat待ち）**：参加確認・要約・候補のAPIは、ai-chatにまだ実装もスキーマも無い。フロントは仮の形（フロント仕様§8）で作ったので、スキーマが決まったら合わせる。候補は、パスと、候補ボタンの文言から気分タグへの対応も未定。
 
 ### 3. G6 ローカル確認用のモック
 
@@ -49,11 +48,12 @@
 
 - 二重送信の防止、古い応答を捨てる、受付停止と残り0の分離は済。
 - #310で`session_expired`後の送信を止め、参加URLの開き直しを案内するようにした。期限切れ後の「要約に戻る」の文言を、一覧に戻る動きに揃える。
-- 要約・候補の実APIでの`requestId`と`remaining`の扱いをG4とあわせて確認する。
+- 要約・候補の`requestId`・`remaining`と、失敗時（期限切れ・残り0）の状態への反映はG4で実装した。実APIでの確認はG10で行う。
+- `disabled`を受け取ったら、要約・候補・会話のすべてを止めて停止中の案内を出す。`limit_global`は受付終了と同じくLLMを使う操作だけ止める（G4のレビューで対応）。
 
 ### 6. G9 テスト
 
-- ユニット：クライアントの検証、200字の数え方、`session_expired`で自動の再送をしない、書き出しが画面と同じで合言葉を含まない、シート用の10列の崩れ。
+- ユニット：クライアントの検証・200字の数え方・自動の再送をしないことは、G4で追加した（`tests/unit/sayo-chat.test.ts`）。残りは、書き出しが画面と同じで合言葉を含まない、シート用の10列の崩れ。
 - E2E（モック）：参加URLの鍵→質問→回答→記事カード→コピーの中身が画面と一致。
 
 ### 7. G5 WordPressの表示・停止フラグ
@@ -81,7 +81,7 @@
 
 ## 進め方の目安
 
-1. G4・G6の残り（本番のクライアントと本番ビルドの確認）
+1. G6の残り（本番ビルドの確認）と、ai-chatのスキーマ確定後のG4の調整
 2. G3・G7・G9（モックで動かして試験する）
 3. G5・G8（組み込み。WP側は別PR）
 4. G10（ai-chatの本番反映のあと）

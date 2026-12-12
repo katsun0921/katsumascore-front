@@ -24,7 +24,7 @@
 | 置くページ | TOP（`HomeTemplate`）と、カテゴリのリストページ（`ListTemplate`。例：映画） |
 | 置かないページ | 記事詳細・固定ページ・検索・VOD・人物など、上記以外のすべて |
 | 言語 | 初期は `ja` のみ（ai-chat の索引が `ja` の記事だけのため）。`/en` では出さない |
-| 探す範囲 | TOPはすべての記事、リストはそのカテゴリの記事だけ |
+| 探す範囲 | TOPはすべての記事。リストの候補ボタンはそのカテゴリの記事だけ、自由入力はすべての記事（`/message` にカテゴリの絞り込みが無いため。§8の4）。画面の見出し・案内も、この範囲に合わせて書き分ける |
 
 ---
 
@@ -116,9 +116,9 @@ TOP／リスト（ISR）
 ブラウザ（features/sayo の hook）
  ├─ GET /api/sayo-chat-status?lang=ja   … Next の API ルート → WP /wp-json/v1/sayo-chat-status
  ├─ GET  /api/chat/health               … ai-chat（同一オリジンの Workers ルート）
- ├─ POST /api/chat/session              … ai-chat。署名Cookie（Path=/api/chat）を受け取る
- ├─ GET  /api/chat/articles/{id}/summary … ai-chat（追加が必要、§8）
- ├─ GET  /api/chat/articles?mood=&category= … ai-chat（追加が必要、§8）
+ ├─ GET  /api/chat/session              … ai-chat。参加確認（追加が必要、§8）
+ ├─ POST /api/chat/articles/{id}/summary … ai-chat（requestId つき。追加が必要、§8）
+ ├─ POST /api/chat/articles（仮）       … ai-chat（requestId つき。パス・形は未定。追加が必要、§8）
  └─ POST /api/chat/message              … ai-chat（LLM）
 ```
 
@@ -138,15 +138,15 @@ TOP／リスト（ISR）
 | `ok` | 返事と作品（棚） |
 | `no_match` | サヨの定型文で謝り、別の言い方を促す。表情 `sorry` |
 | `too_long` | 送る前に止める（200字・文字数表示） |
-| `limit_user` / `limit_global` | 入力を止め、案内を出す（§4） |
-| `session_expired` | セッションを作り直す案内 |
-| `disabled` | §4 の 6. と同じ |
+| `limit_user` / `limit_global` | 入力を止め、案内を出す（§4）。`limit_global` は受付終了と同じく、LLMを使う操作だけ止める |
+| `session_expired` | 参加URLの開き直しを案内し、操作を無効にする（自動の再送はしない） |
+| `disabled` | §4 の 6. と同じ。受け取ったら、画面を開き直すまで要約・候補・会話のすべてを止める |
 | `error` | 「返事を受け取れませんでした」と「もう一度送る」 |
-| `spoiler: true` | 「ネタバレあり」＋「表示する」 |
+| `spoiler: true` | 「ネタバレあり」＋「表示する」。ノベル画面の会話だけでなく、自由入力の結果（モーダル・ノベル画面）も同じく伏せる |
 
 失敗はサヨのせりふではなく、システムの表示として出す。
 
-表情：`default`（挨拶・カードなし）／`thinking`（待ち）／`recommend`（作品あり）／`sorry`（`ok` 以外・停止中）／`secret`（ネタバレ）。API は表情を返さないためフロントで決める。
+表情：`default`（挨拶・カードなし）／`thinking`（待ち）／`recommend`（作品あり）／`sorry`（`ok` 以外・停止中）／`secret`（ネタバレ）。`thinking` だけ画面で決め、ほかは応答の `expression` を使う。
 
 ---
 
@@ -216,15 +216,25 @@ TOP／リスト（ISR）
 
 ```ts
 type SayoClient = {
-  getStatus: (lang: 'ja' | 'en') => Promise<SayoStatus>;          // /api/sayo-chat-status
-  getHealth: () => Promise<{ enabled: boolean }>;                 // /api/chat/health
-  getSummary: (articleId: number) => Promise<SayoSummary>;        // /api/chat/articles/{id}/summary
-  searchByMood: (q: SayoMoodChip, category?: string) => Promise<SayoSearchResult>;
+  getStatus: (lang: 'ja' | 'en') => Promise<SayoStatus>;          // GET /api/sayo-chat-status
+  getHealth: () => Promise<{ enabled: boolean }>;                 // GET /api/chat/health
+  getSession: () => Promise<SayoSession>;                         // GET /api/chat/session
+  getSummary: (articleId: number) => Promise<SayoSummary>;        // POST /api/chat/articles/{id}/summary
+  searchByMood: (q: SayoMoodChip, category?: string) => Promise<SayoSearchResult>; // POST（パスは未定）
+  searchFree: (query: string, category?: string) => Promise<SayoSearchResult>;     // POST /api/chat/message
   sendMessage: (req: { message: string; articleId?: number }) => Promise<SayoMessageResult>;
 };
 ```
 
 本番は `src/libs/api/sayoChat.ts` の実装、Storybook は `features/sayo/mocks/` の架空実装（`card-mock.js` と同じ架空の6作品）を `SayoProvider` に渡す。
+
+本番の実装の決まり（2026-12-12、G4）：
+
+- 要約・候補の `requestId` はクライアントの中で発行する。検証できる応答が届いたら捨て、届かなかったとき（通信失敗・壊れた応答）だけ残し、利用者が同じ操作をやり直したときに再利用する。自動の再送はしない。
+- `getSummary`・`searchByMood`・`searchFree` の失敗は、`status` を持つ `SayoChatError`（`src/libs/sayoChatError.ts`）を投げる。`sendMessage` は失敗も `status` で返す。
+- `error`・`disabled`・`session_expired`・`invalid_avatar` の応答の `remaining` は使わない。ai-chat は、実際の残りと関係なく `0` を返すことがあるため。
+- 記事と画像のURLは `https://katsumascore.blog` のものだけを使い、パスに直す。
+- `searchFree` はカテゴリを受け取らない（すべての記事から探す）。結果は `/message` の `spoiler` を引き継ぐ。
 
 ### 7.5 画像
 
@@ -238,12 +248,19 @@ type SayoClient = {
 
 | # | 内容 | 使う場面 | 優先 |
 |---|---|---|---|
-| 1 | `GET /api/chat/articles/{id}/summary`（承認済み要約と記事カード） | 要約モーダル・ノベル画面の最初 | 必須 |
+| 1 | `POST /api/chat/articles/{id}/summary`（承認済み要約と記事カード） | 要約モーダル・ノベル画面の最初 | 必須 |
 | 2 | 気分タグ・カテゴリで記事を返すAPI（元は `facets.json` の `moodTags`） | 候補ボタン | 必須 |
 | 3 | `MessageRequest` に `articleId` | ノベル画面（作品）で作品を確実に指定 | 必須 |
-| 4 | `/message` のカテゴリ絞り込み | リストの自由入力 | 任意 |
+| 4 | `/message` のカテゴリ絞り込み | リストの自由入力 | 任意（無い間、リストの自由入力はすべての記事から探し、画面にもそう書く） |
+| 5 | `GET /api/chat/session`（参加確認） | 入口の表示 | 必須 |
 
-1・2 は LLM を使わないため、限定公開（合言葉＋sid）の外で出してよいかを決める必要がある（§10）。
+1・2・5 は、ai-chat の `main` にまだ実装もスキーマも無い（2026-12-12確認）。フロントは次のとおり仮定している。ai-chat のスキーマが決まったら `src/libs/api/sayoChat.ts`・`sayoChat.schema.ts` を合わせる（形が違えば `error` の表示になる）。
+
+| # | 仮定 |
+|---|---|
+| 1 | 送信 `{ requestId }`。成功応答 `{ article: ArticleCard, summarySafe, recommendFor, moodTags, remaining }` |
+| 2 | `POST /api/chat/articles`。送信 `{ requestId, mood: 候補ボタンの文言, category? }`。応答は `/message` と同じ形（0件は `no_match`） |
+| 1・2の失敗 | `/message` と同じ形（`status` つき） |
 
 ---
 
@@ -287,7 +304,7 @@ Story に必ず含めるもの（AGENTS.md の Storybook 原則）：
 
 | # | 内容 |
 |---|---|
-| 1 | ~~限定公開の間、LLMを使わない部分を合言葉なしで見せてよいか~~ → **2026-11-23決定**：見せない。入力欄なし、参加URLの鍵をmiddlewareが`/session`へ送る。鍵がなければボタンは無効（案内文）で通信しない（[Todo](sayo_chat_todo.md)） |
+| 1 | ~~限定公開の間、LLMを使わない部分を合言葉なしで見せてよいか~~ → **2026-11-23決定**：見せない。入力欄なし、middlewareなし。参加URLの鍵はai-chatの参加専用ページが`POST /session`へ送る。参加していなければボタンは無効（案内文）で通信しない（[Todo](sayo_chat_todo.md)） |
 | 2 | 候補ボタンの種類と気分タグの一覧の揃え方 |
 | 3 | 入口で自由入力を出すか（候補ボタンだけなら費用ゼロで運用できる） |
 | 4 | ノベル画面の会話を、閉じたり再読み込みしたりしたときに残すか（API に履歴取得は無い） |

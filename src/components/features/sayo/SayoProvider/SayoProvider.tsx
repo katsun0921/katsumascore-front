@@ -7,6 +7,8 @@ import { SayoSummaryModal } from '@/components/features/sayo/SayoSummaryModal';
 import { SayoNovelStage } from '@/components/features/sayo/SayoNovelStage';
 import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
 import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
+import { sayoFailureStatus } from '@/libs/sayoChatError';
+import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoConsentScreenProps, SayoStatus, SayoSummary } from '@/types/sayo';
 
 /** Storybook・確認用：最初から開いておく状態 */
@@ -17,6 +19,13 @@ export type SayoInitialState = {
   novel?: boolean;
   /** 候補ボタンを押した状態で開く */
   searchChip?: string;
+};
+
+/** 探す操作の失敗ごとの案内。ここにないものは error */
+const SEARCH_FAILURE: Partial<Record<SayoFailureStatus, SayoSearchState['failure']>> = {
+  limit_user: 'limit',
+  limit_global: 'closed',
+  disabled: 'stopped',
 };
 
 export type SayoProviderProps = {
@@ -47,6 +56,8 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   const [status, setStatus] = useState<SayoStatus | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);
   const [health, setHealth] = useState<boolean | null>(null);
+  // ai-chat が 503 disabled を返したか。返したら、画面を開き直すまで回数を数える操作をすべて止める
+  const [stopped, setStopped] = useState(false);
   // 参加済みか（GET /session）。null は確認前。確認が終わるまでサヨのUIは出さない
   const [joined, setJoined] = useState<boolean | null>(null);
   const [modal, setModal] = useState<SayoModalState | null>(null);
@@ -116,16 +127,31 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     setPendingAction(null);
   }, []);
 
+  const reportFailure = useCallback((failure: SayoFailureStatus) => {
+    if (failure === 'session_expired') markSessionExpired();
+    if (failure === 'limit_user') setRemaining(0);
+    // サイト全体の上限は、受付終了と同じく LLM を使う操作だけ止める
+    if (failure === 'limit_global') setHealth(false);
+    if (failure === 'disabled') setStopped(true);
+  }, [markSessionExpired]);
+
+  const handleRequestError = useCallback((e: unknown): SayoFailureStatus => {
+    const failure = sayoFailureStatus(e);
+    reportFailure(failure);
+    return failure;
+  }, [reportFailure]);
+
   const visible = locale === 'ja' && flagVisible && joined !== null;
 
   const block = useMemo<SayoBlockReason>(() => {
     // 参加していない間は、要約・候補・詳しく知りたい・会話のすべてを止める（通信しない）
     if (joined === false) return 'notJoined';
+    if (stopped) return 'stopped';
     if (status?.paused) return 'paused';
     if (health === false) return 'closed';
     if (remaining <= 0) return 'limit';
     return null;
-  }, [joined, status, health, remaining]);
+  }, [joined, status, stopped, health, remaining]);
 
   const ensureHealth = useCallback(async () => {
     if (health !== null) return health;
@@ -140,15 +166,14 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [client, health]);
 
   const openSummary = useCallback((id: number, ids: number[], el?: HTMLElement | null) => {
-    // 参加していないときは開かない（要約を取りに行かない）
-    if (!joined) return;
+    if (!joined || stopped) return;
     trigger.current = el ?? null;
     withConsent(() => {
       const list = ids.includes(id) ? ids : [id, ...ids];
       setNovel(null);
       setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
     });
-  }, [joined, withConsent]);
+  }, [joined, stopped, withConsent]);
 
   const runSearch = useCallback(async (search: SayoSearchState) => {
     const update = (patch: Partial<SayoSearchState>) => setModal((m) => (
@@ -158,23 +183,26 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
     if (!joined) return;
     // 残り0回では、候補ボタンも新しく探さない（要約・候補も1日の利用回数に数えるため）
     if (remaining <= 0) { update({ failure: 'limit' }); return; }
+    // 停止中（503 disabled を受け取ったあと）は、候補ボタンでも送らない
+    if (stopped) { update({ failure: 'stopped' }); return; }
     if (search.kind === 'free' && !(await ensureHealth())) { update({ failure: 'closed' }); return; }
     try {
       const result = search.kind === 'chip'
         ? await client.searchByMood({ label: search.query }, search.category)
-        : await client.searchFree(search.query, search.category);
+        : await client.searchFree(search.query);
       if (result.remaining !== undefined) setRemaining(result.remaining);
       update({ result });
-    } catch {
-      update({ failure: 'error' });
+    } catch (e) {
+      update({ failure: SEARCH_FAILURE[handleRequestError(e)] ?? 'error' });
     }
-  }, [client, ensureHealth, joined, remaining]);
+  }, [client, ensureHealth, handleRequestError, joined, remaining, stopped]);
 
   const openSearch = useCallback((query: string, kind: 'chip' | 'free', el?: HTMLElement | null) => {
     if (!joined) return;
     if (el !== undefined) trigger.current = el;
     withConsent(() => {
-      const search: SayoSearchState = { query, kind, category, result: null };
+      // 自由入力はすべての記事から探すので、カテゴリを付けない（見出しの「〜の記事から」と検索範囲を揃える）
+      const search: SayoSearchState = { query, kind, category: kind === 'chip' ? category : undefined, result: null };
       setNovel(null);
       setModal({ kind: 'search', search });
       void runSearch(search);
@@ -182,11 +210,16 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [category, joined, runSearch, withConsent]);
 
   const showSummaryInSearch = useCallback((id: number) => {
+    if (stopped) return;
     setModal((m) => {
       if (!m || m.kind !== 'search' || !m.search.result) return m;
       const ids = m.search.result.articles.map((a) => a.id);
       return { kind: 'summary', ids, index: Math.max(0, ids.indexOf(id)), search: m.search };
     });
+  }, [stopped]);
+
+  const revealSearch = useCallback(() => {
+    setModal((m) => (m && m.kind === 'search' ? { kind: 'search', search: { ...m.search, revealed: true } } : m));
   }, []);
 
   const backToSearch = useCallback(() => {
@@ -194,19 +227,20 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, []);
 
   const step = useCallback((delta: number) => {
+    if (stopped) return;
     setModal((m) => {
       if (!m || m.kind !== 'summary') return m;
       const index = m.index + delta;
       if (index < 0 || index >= m.ids.length) return m;
       return { ...m, index };
     });
-  }, []);
+  }, [stopped]);
 
   const openNovel = useCallback(() => {
-    if (!modal) return;
+    if (!modal || stopped) return;
     if (modal.kind === 'summary') setNovel({ kind: 'post', id: modal.ids[modal.index], search: modal.search });
     else setNovel({ kind: 'search', search: modal.search });
-  }, [modal]);
+  }, [modal, stopped]);
 
   const talkAbout = useCallback((id: number) => {
     setNovel((n) => (n ? { kind: 'post', id, search: n.search } : n));
@@ -262,9 +296,9 @@ export const SayoProvider = ({ client, chips, category, initialRemaining = 30, i
   }, [visible, joined, initial, openSearch]);
 
   const value = useMemo<SayoContextValue>(() => ({
-    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, ensureHealth,
-    modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+    client, summaryCache, status, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
+    modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
+  }), [client, summaryCache, status, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   return (
     <SayoContext.Provider value={value}>

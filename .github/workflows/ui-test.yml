@@ -48,6 +48,12 @@ jobs:
       - name: 開発者ツール（設定ストア・UI確認シナリオ）のテスト
         run: npm run test:devtools
 
+      - name: サヨの利用規約の同意のテスト
+        run: npm run test:sayo-consent
+
+      - name: サヨの本番クライアントのテスト
+        run: npm run test:sayo-chat
+
       # generated/wp-schema.d.ts は openapi/wp.yaml からの生成物。
       # 手編集すると次回の `npm run wp:gen-types` で消えるため、
       # 再生成しても差分が出ないことを検査する。

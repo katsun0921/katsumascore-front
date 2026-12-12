@@ -48,3 +48,6 @@ export const LongText: Story = {
     resumeAt: 'not-a-date',
   },
 };
+
+/** ai-chat が要約・候補も含めて停止中（「候補ボタンは使えます」と出さない） */
+export const Stopped: Story = { args: { reason: 'stopped' } };

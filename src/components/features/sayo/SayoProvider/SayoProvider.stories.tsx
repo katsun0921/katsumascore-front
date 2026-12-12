@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { SayoStoryFrame } from '@/components/features/sayo/mocks/SayoStoryFrame';
 import { SAYO_CONSENT_KEY, resetSayoConsentMemory, saveSayoConsent } from '@/libs/sayoConsent';
 
@@ -93,7 +93,7 @@ export const SessionError: Story = { args: { options: { sessionFails: true } } }
 
 /** 会話中にセッションが切れたら、参加URLを案内し、次の取得を止める */
 export const SessionExpired: Story = {
-  args: { options: { forceMessageStatus: 'session_expired' } },
+  args: { options: { forceMessageStatus: 'session_expired', delayMs: 0 } },
   play: async ({ canvas }) => {
     const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
     await userEvent.click(summary);
@@ -106,6 +106,136 @@ export const SessionExpired: Story = {
     await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
     await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
     await expect(summary).toBeDisabled();
+  },
+};
+
+/** 要約の取得でセッションが切れたら、モーダルを閉じて参加URLを案内する */
+export const SummarySessionExpired: Story = {
+  args: { options: { forceFetchFailure: 'session_expired', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    await expect(await canvas.findByText(/参加URLを開いて/)).toBeInTheDocument();
+    await expect(summary).toBeDisabled();
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+  },
+};
+
+/** 要約の取得で残り0と分かったら、エラーではなく上限の案内を出し、次の取得を止める */
+export const SummaryLimitReached: Story = {
+  args: { options: { forceFetchFailure: 'limit_user', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole('button', { name: /霧の灯台守.*要約/ });
+    await userEvent.click(summary);
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/明日/)).toBeInTheDocument();
+    await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+  },
+};
+
+/** 要約の取得が停止中なら、WordPress で一時休止中でも前後の要約を取りに行かない */
+export const SummaryDisabledWhilePaused: Story = {
+  args: { options: { status: { paused: true }, forceFetchFailure: 'disabled', delayMs: 0, onSummaryRequest: fn() } },
+  play: async ({ args, canvas }) => {
+    const card = await canvas.findByRole('button', { name: /真夜中の映写室.*要約/ });
+    await expect(card).toBeEnabled();
+    await userEvent.click(card);
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/席を外しています/)).toBeInTheDocument();
+    await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+    const prev = modal.getByRole('button', { name: '前の作品' });
+    const next = modal.getByRole('button', { name: '次の作品' });
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeDisabled();
+
+    await userEvent.click(next);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(args.options?.onSummaryRequest).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(args.options?.onSummaryRequest).toHaveBeenCalledTimes(1);
+    await expect(args.options?.onSummaryRequest).toHaveBeenCalledWith(1202);
+
+    await expect(card).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '怖すぎないホラー' })).toBeDisabled();
+    await expect(canvas.queryByText(/このまま使えます/)).not.toBeInTheDocument();
+  },
+};
+
+/** 候補の取得が停止中（disabled）なら、エラーではなく停止中の案内を出す（「候補ボタンは使えます」とは言わない） */
+export const SearchDisabled: Story = {
+  args: { options: { forceFetchFailure: 'disabled', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '怖すぎないホラー' }));
+    const modal = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(modal.getByText(/席を外しています/)).toBeInTheDocument());
+    await expect(modal.queryByText(/このまま使えます/)).not.toBeInTheDocument();
+    await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+    // 停止中と分かったら、ほかの気分でも探し直さない
+    for (const name of ['泣ける作品', '少しずつ観たい', 'ワクワクしたい']) await expect(modal.getByRole('button', { name })).toBeDisabled();
+  },
+};
+
+/** 会話で停止中（disabled）と分かったら、停止中の案内を出し、入力欄と選択肢を止める */
+export const NovelDisabled: Story = {
+  args: { options: { forceMessageStatus: 'disabled', delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /霧の灯台守.*要約/ }));
+    await userEvent.click(await canvas.findByRole('button', { name: /詳しく知りたい/ }));
+    const novel = within(await canvas.findByRole('dialog'));
+    await waitFor(() => expect(novel.queryByText(/少し考えています/)).not.toBeInTheDocument());
+    await userEvent.click(await novel.findByRole('button', { name: '見どころをもう少し' }));
+    await expect(await novel.findByText(/席を外しています/)).toBeInTheDocument();
+    await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
+    await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
+    await expect(novel.queryByRole('alert')).not.toBeInTheDocument();
+  },
+};
+
+/** 自由入力で結末に触れる返事が来たら、「表示する」を押すまで本文を伏せる */
+export const SearchFreeSpoiler: Story = {
+  args: { options: { delayMs: 0 } },
+  play: async ({ canvas }) => {
+    const input = await canvas.findByRole('textbox', { name: 'サヨに探してほしい作品' });
+    await userEvent.type(input, '結末を教えて{Enter}');
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/結末に触れる返事です/)).toBeInTheDocument();
+    await expect(modal.queryByText(/灯台に残る道/)).not.toBeInTheDocument();
+    await userEvent.click(modal.getByRole('button', { name: '表示する' }));
+    await expect(await modal.findByText(/灯台に残る道/)).toBeInTheDocument();
+  },
+};
+
+/** リスト：候補ボタンはカテゴリの記事から、自由入力はすべての記事から探すと書き分ける。結果の見出しも「すべての記事から」 */
+export const ListFreeScope: Story = {
+  args: { view: 'list', options: { delayMs: 0 } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/自由入力はすべての記事から探します/)).toBeInTheDocument();
+    const input = canvas.getByRole('textbox', { name: 'サヨに探してほしい作品' });
+    await userEvent.type(input, 'アニメ{Enter}');
+    const modal = within(await canvas.findByRole('dialog'));
+    await expect(await modal.findByText(/すべての記事から/)).toBeInTheDocument();
+    await userEvent.click(modal.getByRole('button', { name: /詳しく知りたい/ }));
+
+    const novel = within(await canvas.findByRole('dialog'));
+    await expect(await novel.findByText('提灯坂の怪談帖')).toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
+    const log = within(novel.getByRole('complementary', { name: 'これまでの会話' }));
+    await expect(await log.findByText(/すべての記事から選びました/)).toBeInTheDocument();
+    await expect(log.queryByText(/映画の記事から選びました/)).not.toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
+
+    await userEvent.click(novel.getByRole('button', { name: '「泣ける作品」で探す' }));
+    await expect(await novel.findByText('さよならの温度')).toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
+    await expect(await log.findByText(/映画の記事から選びました/)).toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
+
+    const novelInput = novel.getByRole('textbox', { name: 'サヨへのメッセージ' });
+    await userEvent.type(novelInput, 'ドラマ{Enter}');
+    await expect(await novel.findByText('星屑ランドリー')).toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
+    await expect(await log.findByText(/ドラマ.*すべての記事から選びました/)).toBeInTheDocument();
+    await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
   },
 };
 

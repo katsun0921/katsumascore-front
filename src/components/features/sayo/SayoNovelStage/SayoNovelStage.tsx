@@ -26,11 +26,13 @@ export const SayoNovelStage = () => {
   const backRef = useRef<HTMLButtonElement>(null);
   const [logOpen, setLogOpen] = useState(false);
 
-  const scopeText = sayo.category ? `${sayo.category}${m(['open', 'searchScoped'])}` : m(['open', 'searchAll']);
   const texts: NovelTexts = {
     thinking: m(['thinking']),
     openPost: (title, summary) => `『${title}』${m(['open', 'post'])}\n${summary}\n${m(['open', 'postEnd'])}`,
-    openSearch: (reply) => `${reply}\n${scopeText}`,
+    openSearch: (reply, category) => {
+      const scope = category ? `${category}${m(['open', 'searchScoped'])}` : m(['open', 'searchAll']);
+      return `${reply}\n${scope}`;
+    },
     choices: (title) => [
       { label: m(['choice', 'highlight']), message: `『${title}』の見どころをもう少し`, kind: 'llm' },
       { label: m(['choice', 'similar']), message: `『${title}』に似た作品は？`, kind: 'llm' },
