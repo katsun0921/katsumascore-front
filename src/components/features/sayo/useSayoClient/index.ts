@@ -1,2 +1,2 @@
 export { useSayoClient } from './useSayoClient';
-export { resolveSayoClient } from './resolveSayoClient';
+export { resolveSayoClient, resolveSayoPaused } from './resolveSayoClient';

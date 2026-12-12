@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { createDevToolsStore, DEV_TOOLS_STORAGE_KEY } from '../../src/libs/devtools/devToolsStore';
 import type { DevToolsStorage } from '../../src/libs/devtools/devToolsStore';
-import { resolveSayoClient } from '../../src/components/features/sayo/useSayoClient/resolveSayoClient';
+import { resolveSayoClient, resolveSayoPaused } from '../../src/components/features/sayo/useSayoClient/resolveSayoClient';
 import {
   SAYO_DEV_KEYS,
   SAYO_MOCK_SCENARIOS,
@@ -122,6 +122,16 @@ test('サヨのクライアント選択: シナリオの設定が mock の応答
   await assert.rejects(resolveSayoClient(unusedApiClient, pick('sessionError')).getSession());
   assert.deepEqual(await resolveSayoClient(unusedApiClient, pick('limitReached')).getSession(), { joined: true, remaining: 0 });
   assert.deepEqual(await resolveSayoClient(unusedApiClient, pick('no-such-scenario')).getSession(), { joined: true, remaining: 30 });
+});
+
+test('サヨの停止: 本番（無効）は環境変数の値だけ。開発の mock はシナリオ「停止中」でも止める', () => {
+  const pick = (scenario: string, enabled = true) => createDevToolsStore(() => memoryStorage({ [DEV_TOOLS_STORAGE_KEY]: JSON.stringify({ [SAYO_DEV_KEYS.scenario]: scenario }) }), enabled);
+  assert.equal(resolveSayoPaused(false, pick('paused', false)), false, '本番では保存値を読まない');
+  assert.equal(resolveSayoPaused(true, pick('normal', false)), true);
+  assert.equal(resolveSayoPaused(false, pick('paused')), true);
+  assert.equal(resolveSayoPaused(false, pick('normal')), false);
+  assert.equal(resolveSayoPaused(true, pick('normal')), true, '環境変数がオンなら、シナリオにかかわらず止める');
+  assert.equal(resolveSayoPaused(false, pick('no-such-scenario')), false);
 });
 
 test('UI確認シナリオ: 会話の status を強制するシナリオは、その status と表情 sorry を返す', async () => {

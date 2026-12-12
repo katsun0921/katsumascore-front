@@ -68,10 +68,8 @@ export const DialogRestoresFocus: Story = {
 /** リスト（映画）：映画の記事の中から探す */
 export const List: Story = { args: { view: 'list' } };
 
-/** WordPress の停止フラグ ON：候補ボタン・要約は使え、自由入力の代わりに案内 */
-export const Paused: Story = {
-  args: { options: { status: { paused: true, message: '今月の会話の上限に達したため、サヨはお休み中です。12月1日から再開します。', resumeAt: '2026-12-01T00:00:00+09:00' } } },
-};
+/** 停止の環境変数（NEXT_PUBLIC_SAYO_PAUSED）がオン：候補ボタン・要約は使え、自由入力の代わりに案内 */
+export const Paused: Story = { args: { paused: true } };
 
 /** 参加していない：入口の候補ボタンとカードの「要約」が無効。案内文を出し、通信しない */
 export const NotJoined: Story = { args: { options: { joined: false } } };
@@ -133,9 +131,9 @@ export const SummaryLimitReached: Story = {
   },
 };
 
-/** 要約の取得が停止中なら、WordPress で一時休止中でも前後の要約を取りに行かない */
+/** 要約の取得が停止中なら、会話を止めている（paused）ときでも前後の要約を取りに行かない */
 export const SummaryDisabledWhilePaused: Story = {
-  args: { options: { status: { paused: true }, forceFetchFailure: 'disabled', delayMs: 0, onSummaryRequest: fn() } },
+  args: { paused: true, options: { forceFetchFailure: 'disabled', delayMs: 0, onSummaryRequest: fn() } },
   play: async ({ args, canvas }) => {
     const card = await canvas.findByRole('button', { name: /真夜中の映写室.*要約/ });
     await expect(card).toBeEnabled();
@@ -242,8 +240,12 @@ export const ListFreeScope: Story = {
 /** 今日の回数を使い切った */
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };
 
-/** WordPress の表示フラグ OFF：サヨのUIは何も出ない（カードは通常どおり） */
-export const Hidden: Story = { args: { options: { status: { visible: false } } } };
-
-/** フラグの取得に失敗：出さない側に倒す */
-export const StatusError: Story = { args: { options: { statusFails: true } } };
+/** 表示の環境変数がオフ（SayoRoot が SayoProvider を描かない）：サヨのUIは何も出ない（カードは通常どおり） */
+export const Hidden: Story = {
+  args: { enabled: false },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('最新レビュー')).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: /要約/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('textbox')).not.toBeInTheDocument();
+  },
+};

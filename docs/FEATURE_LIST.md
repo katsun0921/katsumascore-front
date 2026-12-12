@@ -237,7 +237,9 @@ hooks / state 使用可。データ取得・整形を担当。
 | `StreamingVod` | `components/features/StreamingVod` | ストリーミング配信（ロジック） |
 | `VodMenu` | `components/features/VodMenu` | VOD メニュー |
 | `SeoHead` | `components/features/seo/SeoHead` | SEO 用 `<head>` メタタグ |
-| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：表示フラグ・参加状態・初回同意・残り回数を管理し、要約や会話を開く（Storybook で実装中。ページ未組み込み） |
+| `SayoRoot` | `components/features/sayo/SayoRoot` | サヨ：表示・停止の環境変数（`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`）を読む唯一の場所。オフなら children だけを描き、サヨのコードを読み込まない（ページ未組み込み。G8 で使う） |
+| `SayoConnectedProvider` | `components/features/sayo/SayoConnectedProvider` | サヨ：本番のクライアント（開発は開発者ツールの設定）をつないだ `SayoProvider`。`SayoRoot` が表示オンのときだけ `next/dynamic` で読み込む |
+| `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：参加状態・停止（`paused`）・初回同意・残り回数を管理し、要約や会話を開く |
 | `SayoGate` | `components/features/sayo/SayoGate` | サヨ：表示してよいときだけ children を描く |
 | `SayoCardAction` | `components/features/sayo/SayoCardAction` | サヨ：カードの action スロットに渡す「要約」ボタン |
 | `SayoEntry` | `components/features/sayo/SayoEntry` | サヨ：入口（SayoAskBox を Provider につなぐ） |
@@ -417,7 +419,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `useLocale` | `src/i18n/provider.tsx` | 現在のロケール取得 |
 | `useSayoConsent` | `src/components/features/sayo/useSayoConsent/` | サヨの利用規約に同意済みか（localStorage）と、同意の保存 |
 | `useDevChoice` | `src/hooks/useDevChoice.ts` | 開発者ツールの「選択肢から1つ選ぶ設定」の読み書き。本番では常に既定値 |
-| `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定。G8 で使う） |
+| `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定）。同じディレクトリの `resolveSayoPaused` は、開発者ツールのシナリオ「停止中」を停止に反映する。`SayoConnectedProvider` で使う |
 
 ---
 
@@ -429,7 +431,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `wordpress.ts` | WordPress REST API・ACF フィールド型 |
 | `franchise.ts` | `Franchise` 関連型 |
 | `search.ts` | `SearchResult`, `SearchDimension` |
-| `sayo.ts` | `SayoStatus`, `SayoSummary`, `SayoArticle`, `SayoSession`, `SayoClient` など（サヨUI） |
+| `sayo.ts` | `SayoSummary`, `SayoArticle`, `SayoSession`, `SayoClient` など（サヨUI） |
 | `devtools.ts` | `DevToolsPanelDef`（開発者ツールのパネル） |
 | `css.d.ts` | CSS Module 型定義 |
 

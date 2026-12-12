@@ -4,13 +4,10 @@
  */
 import { SayoChatError } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoClient, SayoMessageResult, SayoMessageStatus, SayoReplyExpression, SayoStatus } from '@/types/sayo';
+import type { SayoClient, SayoMessageResult, SayoMessageStatus, SayoReplyExpression } from '@/types/sayo';
 import { sayoMockArticles, sayoMockChips, sayoMockEntries, sayoMockSummary } from '@/mocks/sayo';
 
 export type SayoMockOptions = {
-  status?: Partial<SayoStatus>;
-  /** true で WP フラグの取得に失敗する */
-  statusFails?: boolean;
   /** false で ai-chat の health が受付終了を返す */
   healthEnabled?: boolean;
   /** false で参加していない（GET /session が joined: false）。既定は参加済み */
@@ -83,11 +80,6 @@ export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => 
   let remaining = opts.remaining ?? 30;
   const failIfForced = () => { if (opts.forceFetchFailure) throw new SayoChatError(opts.forceFetchFailure); };
   return {
-    getStatus: async () => {
-      await wait(delay / 2);
-      if (opts.statusFails) throw new Error('status fetch failed');
-      return { visible: true, paused: false, message: null, resumeAt: null, ...opts.status };
-    },
     getHealth: async () => {
       await wait(delay / 4);
       return { enabled: opts.healthEnabled ?? true };

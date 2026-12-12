@@ -1,8 +1,7 @@
 'use client';
 
 /**
- * SayoProvider に渡す SayoClient を選ぶ hook。TOP・リストへの組み込み（G8）で使う。
- * まだ import されていないのは、組み込み前のため（G8 で SayoProvider の `client` にこの戻り値を渡す）。削除しないこと。
+ * SayoProvider に渡す SayoClient を選ぶ hook。SayoConnectedProvider（SayoRoot が表示オンのときだけ読み込む）で使う。
  */
 import { useMemo } from 'react';
 import type { SayoClient } from '@/types/sayo';

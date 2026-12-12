@@ -6,13 +6,18 @@ import type { SayoMockOptions } from '@/components/features/sayo/mocks/sayoMockC
 import { sayoMockChips } from '@/mocks/sayo';
 import { SayoEntry } from './SayoEntry';
 
-const Frame = ({ options, category }: { options?: SayoMockOptions; category?: string }) => {
+/** paused は停止の環境変数、hidden は表示の環境変数がオフ（SayoProvider なし）のときと同じ */
+const Frame = ({ options, category, paused = false, hidden = false }: { options?: SayoMockOptions; category?: string; paused?: boolean; hidden?: boolean }) => {
   const client = useMemo(() => createSayoMockClient(options), [options]);
+  const entry = (
+    <div className='bg-[var(--color-bg-dark)] p-4'>
+      <SayoEntry />
+    </div>
+  );
+  if (hidden) return entry;
   return (
-    <SayoProvider client={client} chips={sayoMockChips.map((c) => c.label)} category={category} initialRemaining={options?.remaining}>
-      <div className='bg-[var(--color-bg-dark)] p-4'>
-        <SayoEntry />
-      </div>
+    <SayoProvider client={client} chips={sayoMockChips.map((c) => c.label)} category={category} paused={paused} initialRemaining={options?.remaining}>
+      {entry}
     </SayoProvider>
   );
 };
@@ -30,7 +35,7 @@ export const Top: Story = {};
 
 export const List: Story = { args: { category: '映画' } };
 
-export const Paused: Story = { args: { options: { status: { paused: true } } } };
+export const Paused: Story = { args: { paused: true } };
 
 /** 参加していない：候補ボタンも押せず、案内を出す */
 export const NotJoined: Story = { args: { options: { joined: false } } };
@@ -40,5 +45,5 @@ export const SessionError: Story = { args: { options: { sessionFails: true } } }
 
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };
 
-/** 表示フラグ OFF：何も描かない */
-export const Hidden: Story = { args: { options: { status: { visible: false } } } };
+/** 表示の環境変数がオフ（SayoProvider なし）：何も描かない */
+export const Hidden: Story = { args: { hidden: true } };

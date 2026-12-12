@@ -9,14 +9,6 @@ export type SayoExpression = 'default' | 'thinking' | 'recommend' | 'sorry' | 's
 /** ai-chat が返す表情（`MessageResponse.expression`）。`thinking` は含まない */
 export type SayoReplyExpression = Exclude<SayoExpression, 'thinking'>;
 
-/** WordPress /v1/sayo-chat-status（Next の /api/sayo-chat-status 経由） */
-export type SayoStatus = {
-  visible: boolean;
-  paused: boolean;
-  message: string | null;
-  resumeAt: string | null;
-};
-
 /** サヨが示す記事（ai-chat の ArticleCard を正規化したもの） */
 export type SayoArticle = {
   id: number;
@@ -93,7 +85,6 @@ export type SayoSession = { joined: false } | { joined: true; remaining: number 
  * components から直接 fetch しないための境界。
  */
 export type SayoClient = {
-  getStatus: (lang: 'ja' | 'en') => Promise<SayoStatus>;
   getHealth: () => Promise<{ enabled: boolean }>;
   /** 参加済みかを確かめる。失敗（通信・503）は呼び出し側で「参加していない」として扱う */
   getSession: () => Promise<SayoSession>;

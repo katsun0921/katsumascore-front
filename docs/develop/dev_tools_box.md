@@ -91,12 +91,8 @@ UI確認（`mock`）のとき、プルダウンで選ぶ。`sayoMockScenarios.ts
 | `sessionError` | 参加確認の失敗 | GET /session の通信失敗・503。未参加と同じ表示になる |
 | `lastOne` | 残り1回 | 次の取得で残り0回になる。0回の直後の表示を確かめる |
 | `limitReached` | 残り0回 | 回数を数える操作がすべて止まり、明日の案内が出る |
-| `paused` | 停止中（WP） | WordPress の停止フラグ ON。自由入力だけ止まり、要約・候補は使える |
+| `paused` | 停止中 | 停止の環境変数（`NEXT_PUBLIC_SAYO_PAUSED`）がオンのときと同じ。自由入力だけ止まり、要約・候補は使える（mock のときだけ。環境変数がオンなら、シナリオにかかわらず止まる） |
 | `closed` | 受付終了（health） | health.enabled: false。自由入力だけ止まる |
-| `hidden` | 非表示（WP） | WordPress の表示フラグ OFF。サヨのUIが何も出ない |
-| `statusError` | 表示フラグの取得失敗 | WordPress フラグの取得に失敗。出さない側に倒れる |
-
-> 2026-12-12：表示・停止はフロントのビルド時の環境変数に変わった（[仕様書](sayo_chat_spec.md)§4.1）。`paused`・`hidden` は環境変数に代わる設定へ置き換え、`statusError` は無くす（G5の実装で行う）。
 | `slow` | 遅い応答 | 応答に数秒かかる。考え中の表示・二重送信の防止を確かめる |
 | `noMatch` | no_match | 会話が no_match（記事に該当なし）。表情は sorry |
 | `tooLong` | too_long | 会話が too_long（200字超） |
@@ -105,6 +101,8 @@ UI確認（`mock`）のとき、プルダウンで選ぶ。`sayoMockScenarios.ts
 | `sessionExpired` | session_expired | 会話が session_expired。参加URLの開き直しを案内する |
 | `disabled` | disabled | 会話が 503 disabled。受付停止 |
 | `error` | error | 会話が error。自動で再送しない |
+
+> 2026-12-12：表示・停止はフロントのビルド時の環境変数になった（[仕様書](sayo_chat_spec.md)§4.1）。WordPress のフラグを再現していた「非表示」「表示フラグの取得失敗」のシナリオは削除した。サヨを出さない見え方は、ローカルで `NEXT_PUBLIC_SAYO_ENABLED` を外して確かめる。
 
 「会話が○○」のシナリオは、会話（`/message`）の `status` を強制し、表情は `sorry` を返す。通常の返事の表情は、mock も ai-chat と同じく**サーバー側の値**として返す（記事あり→`recommend`、ネタバレ→`secret`、記事なし→`default`）。
 
