@@ -1,7 +1,5 @@
-import { useMemo } from 'react';
 import { SayoProvider } from '@/components/features/sayo/SayoProvider';
 import type { SayoContextValue } from '@/components/features/sayo/useSayo';
-import { resolveSayoFlags, useSayoClient } from '@/components/features/sayo/useSayoClient';
 import type { SayoFlags } from '@/components/features/sayo/useSayoClient';
 import { sayoChatClient } from '@/libs/api/sayoChat';
 
@@ -18,9 +16,6 @@ export type SayoConnectedProviderProps = {
 
 /** サヨの処理とモーダルを、ページ本体と独立してクライアント側で起動する */
 export const SayoConnectedProvider = ({ chips, category, flags, onContextChange }: SayoConnectedProviderProps) => {
-  const client = useSayoClient(sayoChatClient);
-  // 開発者ツールの設定は再読み込みで反映する（useSayoClient と同じ）
-  const { enabled, paused } = useMemo(() => resolveSayoFlags(flags), [flags]);
-  if (!enabled) return null;
-  return <SayoProvider client={client} chips={chips} category={category} paused={paused} onContextChange={onContextChange} />;
+  if (!flags.enabled) return null;
+  return <SayoProvider client={sayoChatClient} chips={chips} category={category} paused={flags.paused} onContextChange={onContextChange} />;
 };

@@ -238,7 +238,8 @@ hooks / state 使用可。データ取得・整形を担当。
 | `VodMenu` | `components/features/VodMenu` | VOD メニュー |
 | `SeoHead` | `components/features/seo/SeoHead` | SEO 用 `<head>` メタタグ |
 | `SayoRoot` | `components/features/sayo/SayoRoot` | サヨ：表示・停止の環境変数（`NEXT_PUBLIC_SAYO_ENABLED`・`NEXT_PUBLIC_SAYO_PAUSED`）を読む唯一の場所。ページ本体を先に描き、サヨの処理を別に読み込む（ページ未組み込み。G8 で使う） |
-| `SayoConnectedProvider` | `components/features/sayo/SayoConnectedProvider` | サヨ：本番のクライアント（開発は開発者ツールの設定）をつないだ `SayoProvider`。`SayoRoot` が本番の表示オンまたは開発サーバーでのみ `next/dynamic` で読み込む |
+| `SayoConnectedProvider` | `components/features/sayo/SayoConnectedProvider` | サヨ：本番のクライアントをつないだ `SayoProvider`。本番の表示オンで遅延読み込みする |
+| `SayoDevelopmentProvider` | `components/features/sayo/SayoDevelopmentProvider` | サヨ：開発者ツールのクライアント・表示設定を適用する。開発サーバーで遅延読み込みする |
 | `SayoProvider` | `components/features/sayo/SayoProvider` | サヨ：参加状態・停止（`paused`）・初回同意・残り回数を管理し、要約や会話を開く |
 | `SayoGate` | `components/features/sayo/SayoGate` | サヨ：表示してよいときだけ children を描く |
 | `SayoCardAction` | `components/features/sayo/SayoCardAction` | サヨ：カードの action スロットに渡す「要約」ボタン |
@@ -419,7 +420,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `useLocale` | `src/i18n/provider.tsx` | 現在のロケール取得 |
 | `useSayoConsent` | `src/components/features/sayo/useSayoConsent/` | サヨの利用規約に同意済みか（localStorage）と、同意の保存 |
 | `useDevChoice` | `src/hooks/useDevChoice.ts` | 開発者ツールの「選択肢から1つ選ぶ設定」の読み書き。本番では常に既定値 |
-| `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定）。同じディレクトリの `resolveSayoFlags` は、開発者ツールのシナリオを表示・停止に反映する。`SayoConnectedProvider` で使う |
+| `useSayoClient` | `src/components/features/sayo/useSayoClient/` | `SayoProvider` に渡す `SayoClient` を選ぶ（本番＝本番のクライアント／開発＝開発者ツールの設定）。同じディレクトリの `resolveSayoFlags` は、開発者ツールのシナリオを表示・停止に反映する。`SayoDevelopmentProvider` で使う |
 
 ---
 

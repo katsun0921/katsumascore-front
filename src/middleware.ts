@@ -178,7 +178,8 @@ export const middleware = (request: NextRequest) => {
 };
 
 export const config = {
+  // public/images/ の静的ファイルは対象外にする（含めると /ja/images/… へ転送して404になる。本番の Workers は静的ファイルを先に返すが、next dev・next start では起きる）
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico|sitemap\\.xml|server-sitemap\\.xml|feed|media/|api/).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|sitemap\\.xml|server-sitemap\\.xml|feed|media/|api/|images/).*)',
   ],
 };

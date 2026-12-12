@@ -10,6 +10,7 @@ import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
 import { sayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoConsentScreenProps, SayoSummary } from '@/types/sayo';
+import styles from './SayoProvider.module.scss';
 
 /** Storybook・確認用：最初から開いておく状態 */
 export type SayoInitialState = {
@@ -27,6 +28,8 @@ const SEARCH_FAILURE: Partial<Record<SayoFailureStatus, SayoSearchState['failure
   limit_global: 'closed',
   disabled: 'stopped',
 };
+
+let activeSayoProviders = 0;
 
 export type SayoProviderProps = {
   /** 取得関数のまとめ。本番は libs/api の実装、Storybook は架空実装 */
@@ -296,7 +299,18 @@ export const SayoProvider = ({ client, chips, category, paused = false, initialR
     modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
   }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
-  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す
+  // ページ本体にもサヨのスタイルを適用し、最後の Provider が外れたときに解除する。
+  useLayoutEffect(() => {
+    const { classList } = document.documentElement;
+    activeSayoProviders += 1;
+    classList.add(styles.scope);
+    return () => {
+      activeSayoProviders -= 1;
+      if (activeSayoProviders === 0) classList.remove(styles.scope);
+    };
+  }, []);
+
+  // 遅延読み込みの外にあるページ本体にも、描画と同じ状態を渡す。
   useLayoutEffect(() => { onContextChange?.(value); }, [onContextChange, value]);
   useLayoutEffect(() => () => onContextChange?.(null), [onContextChange]);
 

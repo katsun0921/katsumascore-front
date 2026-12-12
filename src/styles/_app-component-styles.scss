@@ -1,5 +1,8 @@
 /* Next.js 16: global SCSS は Custom App（および Storybook preview）からのみ読み込む */
 
+@use "sass:meta";
+@use "sayo-tokens" as *;
+
 /* Storybook 専用ページ（DesignRules など）のスタイルは本番に配信しないよう _storybook-styles.scss に置く */
 @use "../components/features/GenreNav/GenreNav";
 @use "../components/features/HomeHero/HomeHero";
@@ -39,18 +42,21 @@
 @use "../components/ui-section/PostSection/PostSection";
 @use "../components/ui-section/PostDetailFranchises/PostDetailFranchises";
 @use "../components/ui-section/VodLegend/VodLegend";
-@use "../components/ui-section/SayoAskBox/SayoAskBox";
-@use "../components/ui-section/SayoConsentActions/SayoConsentActions";
-@use "../components/ui-section/SayoConsentTerms/SayoConsentTerms";
-@use "../components/ui-section/SayoNovelWindow/SayoNovelWindow";
-@use "../components/ui-section/SayoPausedNotice/SayoPausedNotice";
-@use "../components/ui-section/SayoSearchResults/SayoSearchResults";
-@use "../components/ui-section/SayoShelf/SayoShelf";
-@use "../components/ui-section/SayoSummary/SayoSummary";
-@use "../components/features/sayo/SayoConsentDialog/SayoConsentDialog";
-@use "../components/features/sayo/SayoConsentModal/SayoConsentModal";
-@use "../components/features/sayo/SayoNovelStage/SayoNovelStage";
-@use "../components/features/sayo/SayoSummaryModal/SayoSummaryModal";
-@use "../components/features/devtools/DevToolsBox/DevToolsBox";
-@use "../components/features/devtools/DevToolsChoice/DevToolsChoice";
-@use "../components/features/devtools/SayoDevPanel/SayoDevPanel";
+
+/* 開発者ツールのスタイルは開発サーバーだけで読み込む（next.config.ts が $load-devtools-styles を渡す）。
+ * サヨのスタイルは、本番では SayoProvider.module.scss でサヨのJSと一緒に読み込む。
+ * 開発サーバー（Turbopack）だけ、ここで全ページに読み込む（理由は SayoProvider.module.scss） */
+$load-devtools-styles: false !default;
+$load-sayo-styles-globally: false !default;
+
+@if $load-sayo-styles-globally {
+  :root {
+    @include sayo-tokens;
+  }
+
+  @include meta.load-css("sayo-component-styles");
+}
+
+@if $load-devtools-styles {
+  @include meta.load-css("devtools-component-styles");
+}

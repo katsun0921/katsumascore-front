@@ -5,9 +5,13 @@ import { SayoContext } from '@/components/features/sayo/useSayo';
 import type { SayoContextValue } from '@/components/features/sayo/useSayo';
 
 /** 本番は表示オンのときだけ、開発は環境変数なしでもモックで確認できるように読み込む */
-const SayoConnectedProvider = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'
+const ProductionProvider = process.env.NEXT_PUBLIC_SAYO_ENABLED === '1'
   ? dynamic(() => import('@/components/features/sayo/SayoConnectedProvider').then((m) => m.SayoConnectedProvider), { ssr: false })
   : null;
+
+const SayoConnectedProvider = process.env.NODE_ENV === 'development'
+  ? dynamic(() => import('@/components/features/sayo/SayoDevelopmentProvider').then((m) => m.SayoDevelopmentProvider), { ssr: false })
+  : ProductionProvider;
 
 /** ビルドで埋め込む表示・停止の設定。モックを使う開発時は開発者ツールの設定を使う */
 const sayoFlags = {

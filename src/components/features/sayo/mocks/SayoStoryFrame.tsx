@@ -8,8 +8,9 @@ import { PostCardImgLeft } from '@/components/ui-section/PostCard/PostCardImgLef
 import { PostCardImgTop } from '@/components/ui-section/PostCard/PostCardImgTop';
 import { SayoProvider } from '@/components/features/sayo/SayoProvider';
 import type { SayoInitialState } from '@/components/features/sayo/SayoProvider';
-import { SayoEntry } from '@/components/features/sayo/SayoEntry';
-import { SayoCardAction } from '@/components/features/sayo/SayoCardAction';
+// 公開入口（index.ts）は本番の表示フラグで中身を読み込まないため、Storybook は実体を直接使う
+import { SayoEntry } from '@/components/features/sayo/SayoEntry/SayoEntry';
+import { SayoCardAction } from '@/components/features/sayo/SayoCardAction/SayoCardAction';
 import { SayoConsentDialog } from '@/components/features/sayo/SayoConsentDialog';
 import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
 import { sayoMockArticles, sayoMockChips } from '@/mocks/sayo';

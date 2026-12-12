@@ -4,7 +4,7 @@
  * - 自動の再送はしない。質問・回答・Cookie をログに出さない
  * - HTTP のコードにかかわらず本文を読む。検証に合わないときは `error`
  *
- * TOP・リストへの組み込み（G8）で `useSayoClient(sayoChatClient)` に渡すまで、テスト以外からは使わない。削除しないこと。
+ * 本番で表示が有効なときは SayoConnectedProvider が使う。TOP・リストへの設置は G8 で行う。
  */
 import type { z } from 'zod';
 import { SayoChatError } from '@/libs/sayoChatError';
