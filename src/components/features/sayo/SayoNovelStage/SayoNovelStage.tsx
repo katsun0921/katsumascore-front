@@ -55,6 +55,8 @@ export const SayoNovelStage = () => {
   if (!novel) return null;
 
   const isPost = novel.kind === 'post';
+  const backDestination = isPost ? 'post' : 'search';
+  const backLabel = sayo.block === 'notJoined' ? 'list' : backDestination;
   const llmBlocked = sayo.block !== null;
   const heading = isPost
     ? `${m(['title', 'postPrefix'])}${talk.title}${m(['title', 'postSuffix'])}`
@@ -91,7 +93,7 @@ export const SayoNovelStage = () => {
 
       <div className='sayoNovelStage__hud'>
         <button ref={backRef} type='button' className='sayoNovelStage__pill sayoNovelStage__back' onClick={sayo.backFromNovel}>
-          {m(['back', isPost ? 'post' : 'search'])}
+          {m(['back', backLabel])}
         </button>
         <h2 className='sayoNovelStage__title' id='sayoNovelTitle'>{heading}</h2>
         <span className='sayoNovelStage__pill'>{m(['remaining'])} <strong>{sayo.remaining}</strong></span>
