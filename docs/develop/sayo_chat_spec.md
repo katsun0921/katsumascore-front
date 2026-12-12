@@ -176,13 +176,13 @@ TOP／リスト（ISR）
 | `SayoAskBox` | `ui-section` | 入口（顔・問いかけ・候補ボタン・自由入力）。入力は非制御、`onChip`・`onSubmit` を props で受ける | SCSS |
 | `SayoSummary` | `ui-section` | 要約の中身（書き出し・要約・こんな方に・気分タグ・注記） | SCSS |
 | `SayoSearchResults` | `ui-section` | 探した結果の一覧（最大3件） | SCSS |
-| `SayoPausedNotice` | `ui-section` | 停止中・上限の案内（文・再開予定） | SCSS |
+| `SayoPausedNotice` | `ui-section` | 操作を止めている理由に応じた既定文を表示する | SCSS |
 | `SayoConsentTerms` | `ui-section` | 利用規約の項目（番号つきの一覧。§3.1） | SCSS |
 | `SayoConsentActions` | `ui-section` | 同意画面の下部（チェックボックス・ボタン。印の状態は props） | SCSS |
 | `SayoNovelWindow` | `ui-section` | 名前札・ネタバレ印・本文・▼（本文は props。1文字ずつの制御は features） | SCSS |
 | `SayoShelf` | `ui-section` | 棚の作品カード列（「レビューを読む」「この作品の話を聞く」） | SCSS |
-| `SayoProvider` | `features/sayo/` | フラグ・残り回数・モーダルとノベル画面の開閉を持つ。子孫のボタンから開けるようにする | SCSS |
-| `SayoGate` | `features/sayo/` | §4 の 1〜4 を判定し、出すときだけ children を描く | — |
+| `SayoProvider` | `features/sayo/` | 停止設定を受け取り、参加状態・残り回数・モーダルとノベル画面の開閉を管理する | SCSS |
+| `SayoGate` | `features/sayo/` | §4 の表示条件を満たすときだけ children を描く | — |
 | `SayoCardAction` | `features/sayo/` | カードに渡す「要約」ボタン（`SayoFaceButton` を Provider につなぐ） | — |
 | `SayoEntry` | `features/sayo/` | `SayoAskBox` を Provider につなぐ | — |
 | `SayoSummaryModal` | `features/sayo/` | モーダル（要約／探した結果の切替、前後の作品、フォーカス管理） | SCSS |
@@ -192,7 +192,7 @@ TOP／リスト（ISR）
 | `useSayoConsent` | `features/sayo/` | 同意済みかを `localStorage` から読む（`src/libs/sayoConsent.ts`） | — |
 | `useSayoSummary` / `useSayoSearch` / `useSayoTalk` / `useTypewriter` | `features/sayo/` | 取得・会話・1文字ずつの表示 | — |
 | `sayoChat.ts` | `src/libs/api/` | ai-chat の呼び出しと zod 検証 | — |
-| `sayo.ts` | `src/types/` | `SayoStatus`・`SayoSummary`・`SayoArticle`・`SayoExpression` など | — |
+| `sayo.ts` | `src/types/` | `SayoClient`・`SayoSummary`・`SayoArticle`・`SayoExpression` など | — |
 
 - 1ディレクトリ1コンポーネント。全ディレクトリに `index.ts`、ルート要素に `data-component`。
 - 文言は各コンポーネントの `i18n.ts`（ja / en。`/en` では出さないが、規約どおり両キーを置く）。
@@ -290,7 +290,7 @@ Story に必ず含めるもの（AGENTS.md の Storybook 原則）：
 |---|---|
 | 通常 | Default |
 | 異常系（Chaos） | LongTitle（長い作品名・長い案内文）、NoImage、MixedData（タグ0個・3個、VODなし）、Dense（10件以上）、Extreme（20件以上・300字の要約） |
-| 状態 | Loading、NoMatch、Paused（案内文あり／なし・再開予定あり）、LimitReached、Spoiler（伏せた状態・表示後）、Error |
+| 状態 | Loading、NoMatch、Paused（停止中の既定文）、Hidden（サヨの非表示）、LimitReached、Spoiler（伏せた状態・表示後）、Error |
 | 幅 | SP（390px）／PC |
 
 この段階では本番の API は呼ばない。ページ（`pages/`）にも組み込まない。

@@ -393,3 +393,39 @@ Node更新と同じブランチで、開いていた依存更新PRをまとめ�
   - HTTPステータスとcontent-typeは24件すべてmainと一致した。本文サイズの違いは、`/ja` がビルドIDとヒーロー欄の記事の並び（ビルドごとに入れ替わる）、`/api/high-score` が呼び出しごとにランダムな内容になることによるもので、更新による差ではない。
   - 存在しない動的ルート（`/ja/vod/<存在しないslug>` など）は、mainと同じくHTTP 404で、本文は `This page could not be found` だけ（28バイト、content-typeなし）。この文書冒頭の未解決の問題で、今回の更新では改善も悪化もしていない。`/ja/404` はカスタム404を表示する。
 - 実WPのデータでの確認と、本番Workersでの確認は未実施。マージ後の日次デプロイでは、既存の「本番の日本語トップが HTTP 200 を返すことを確認」ステップが `/ja` を検査する。
+## 2026-12-03 モバイルTOPの静的ファイルと画像のブラウザーキャッシュを確認
+
+- `/ja` の Lighthouse 13.6.0 モバイル計測（JST 00:43）は Speed Index 18.2秒、LCP 33.4秒だった。「効率的なキャッシュ保存期間」の推定削減量2,766 KiBのうち、`/media/` の画像35件が約2,742 KiBを占めた。[PageSpeed Insights の計測結果](https://pagespeed.web.dev/analysis/https-katsumascore-blog-ja/ig54i1eo77ter9v8d3t370?form_factor=mobile)
+- 公開TOPから参照された `/_next/static/` の WOFF2・CSS・JavaScript を1件ずつGETしたところ、`CF-Cache-Status: HIT` と `Cache-Control: public, max-age=0, must-revalidate` が返った。Workers Static Assets の既定値に一致し、ブラウザーは再利用前に再検証する。OpenNext の静的配信では `next.config.ts` の `headers()` は適用されず、現行ツリーの `public/_headers` とローカルビルド成果物の `.open-next/assets/_headers` はともに未作成だった。[Cloudflare の静的アセットヘッダー](https://developers.cloudflare.com/workers/static-assets/headers/)、[OpenNext のキャッシュ設定](https://opennext.js.org/cloudflare/caching#static-assets-caching)
+- 対応候補は、`public/_headers` の `/_next/static/*` に `Cache-Control: public, max-age=31536000, immutable` を設定すること。ビルド後の `.open-next/assets/_headers` と、配信後のGET応答で確認する。
+- `/media/` の代表画像のGETでは `max-age=3600, s-maxage=86400, stale-while-revalidate=86400` が返り、画像APIの成功応答の設定と一致した。URLをバージョン化できる画像からブラウザーTTLを30日に延ばす案を検討する。キャッシュ設定の変更と変更後の再計測は未実施。
+
+### 2026-12-04 本番反映後の確認
+
+- PR #316〜#320 の反映後、`/ja` のモバイル計測（JST 00:02、Lighthouse 13.6.0）でキャッシュ保存期間の推定削減量は 2,766 KiB から 24 KiB に減少した。残りは外部配信のリソース7件だった。[PageSpeed Insights の再計測](https://pagespeed.web.dev/analysis/https-katsumascore-blog-ja/pspbygylk12vrn94p4k4sv?form_factor=mobile)
+- 再計測で取得されたCSS `/_next/static/css/bed1da8504d0d6f8.css` と画像 `/media/2025/11/Look-Back.webp` を本番でGETし、どちらもHTTP 200を確認した。CSSは `Cache-Control: public,max-age=31536000,immutable`、画像は `Cache-Control: public, max-age=2592000, s-maxage=86400, stale-while-revalidate=86400` だった。
+
+## 2026-12-04 TOPカード画像の縮小配信（WordPress・フロント）
+
+モバイル版 `/ja` の再計測では Speed Index が18.2秒から9.7秒、LCP が33.4秒から19.3秒に短縮した。画像転送量は約3.6 MiBで、Lighthouse は TOP カード32件に約2.7 MiBの削減余地を示した。[PageSpeed Insights の再計測](https://pagespeed.web.dev/analysis/https-katsumascore-blog-ja/pspbygylk12vrn94p4k4sv?form_factor=mobile)
+
+| 対象 | 変更 | 2026-12-04の確認状況 |
+| --- | --- | --- |
+| WordPress テーマ | 幅480px・縦横比維持の `card` を `add_image_size('card', 480, 0, false)` で登録。現行フロントは、通常投稿 REST の `media_details.sizes` から幅480px以上かつ原寸未満で、縦横比の差が2%以内の最小画像を選ぶ。 | PR はマージ済み。本番テーマの SFTP 反映は未確認。本番 REST で確認した既存の代表画像7件では `card` が欠落していた。[WordPress PR #139](https://github.com/katsun0921/katsumascore_wordpress_theme/pull/139) |
+| フロント | `next/image` のカスタムローダーが `/media/*?w=<幅>` の `srcset` を生成し、画像プロキシが Cloudflare Images バインディングで縮小する。WordPress の `card` がある画像はそれを元にでき、縮小版が未生成の画像にも幅指定を適用できる。 | PR はオープン。代表画像の本番GETでは幅指定なしと `?w=256` が同一内容（190,982バイト）だった。変換後の本番レスポンスは未確認。[フロント PR #321](https://github.com/katsun0921/katsumascore-front/pull/321) |
+
+『超高速！参勤交代 リターンズ』（添付ID `15426`）は原寸640×905、`medium` が212×300、`index` が512×512だった。`medium` は幅の下限を満たさず、`index` は縦横比の条件から外れるため、通常投稿由来のカードは原寸を参照していた。「上映中」とキュレーション枠は専用 REST API が `large` を指定する。これらの枠ではフロント側の `/media` 縮小が効くことも確認対象に含める。[代表画像の REST 応答](https://cms.katsumascore.blog/wp-json/wp/v2/media/15426) · [上映中 API](https://github.com/katsun0921/katsumascore_wordpress_theme/blob/f3171d4/inc/api-theater-list.php#L184-L193) · [キュレーション API](https://github.com/katsun0921/katsumascore_wordpress_theme/blob/f3171d4/inc/api-home-curated.php#L633-L653)
+
+### 反映時の確認手順
+
+1. WordPress テーマを SFTP で反映した後、対象の既存添付画像に `card` を生成する。代表画像1件から始める場合は `wp media regenerate 15426 --image_size=card --only-missing --skip-delete` を使う。REST の `media_details.sizes.card.width` が480であること、TOP の ISR 再生成後に通常投稿由来の対象カードが縮小版URLを参照することを確認する。[WP-CLI の公式手順](https://developer.wordpress.org/cli/commands/media/regenerate/)
+2. フロント PR #321 の修正で、変換に失敗して原画像を返す場合は `Cache-Control: no-store` を使い、同じ URL への次回 GET で変換を再試行できるようにした。変換成功時や元画像が指定幅以下の場合は既存の長期キャッシュを適用する。幅指定付き HEAD は変換せず `no-store` で返す。ローカルの画像APIテスト10件で確認した。[フロント PR #321](https://github.com/katsun0921/katsumascore-front/pull/321)
+3. フロント反映後、モバイルの通常投稿・上映中・キュレーションの各枠から代表カードを1件ずつ選び、`srcset` と実際に取得された `currentSrc` を確認する。幅指定なしと `?w=256` の応答をGETで取得し、画像の実寸とバイト数を比較する。モバイル PSI を再計測し、画像転送量、Speed Index、LCP を上記の基準と比較する。
+
+WordPress の `card` 再生成手順は、マージ済みの #139 に続く後続PRで、対象の添付IDと画像サイズを限定する手順に更新した。本番での画像再生成は運用作業として残っている。[WordPress PR #140](https://github.com/katsun0921/katsumascore_wordpress_theme/pull/140)
+
+### フロント PR #321 の本番反映後
+
+- 2026-12-04 01:10 JST のモバイル計測（Lighthouse 13.6.0）では、00:02 の計測に比べ、`/media/` の画像転送量が3.36 MiBから1.42 MiBに減った。画像42件が幅付きURLを取得し、そのうち35件は `w=384` だった。TOPカード画像の推定削減余地は約2.69 MiBから約0.53 MiBに縮小した。Speed Index は9.7秒から7.4秒、LCP は19.3秒から8.1秒になった。いずれも各時点1回のラボ計測。[PageSpeed Insights の計測結果](https://pagespeed.web.dev/analysis/https-katsumascore-blog-ja/ak4t9nfevcamc1q90uz0ey?form_factor=mobile)
+- 『超高速！参勤交代 リターンズ』を本番でGETした。原寸は640×905・190,982バイト、`?w=384` は384×543・52,836バイト、`?w=256` は256×362・28,876バイトだった。3件とも HTTP 200、画像成功時のブラウザーTTLは30日。添付ID `15426` の WordPress REST に `card` は引き続き無く、この画像はフロントの変換で縮小されていることを確認した。[WordPress REST の代表画像](https://cms.katsumascore.blog/wp-json/wp/v2/media/15426)
+- CLS は0.462で、うち0.458は前回と同じメイン領域のシフトだった。次の計測ではヘッダー付近の自動広告の配置を見直した後、このシフトが発生するかを確認する。

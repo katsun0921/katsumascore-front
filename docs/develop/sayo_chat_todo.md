@@ -70,7 +70,7 @@
 ### 8. G8 TOP・リストへの組み込み
 
 - `HomeTemplate`・`ListTemplate`を`SayoRoot`で包み、`SayoGate`の内側からカードに`SayoCardAction`を渡し、入口（`SayoEntry`）を置く。`ja`だけ。
-- `SayoEntry`・`SayoCardAction`はテンプレートから直接 import するため、表示がオフでもそのコードは配信される（Provider が無いので何も描かず、通信もしない）。オフのときに配信もしないなら、G8でこの2つの読み込み方を決める。
+- G8で`SayoEntry`・`SayoCardAction`の読み込み方を決め、表示オフの本番ビルドではこの2つを含むサヨのUIのJavaScriptが配信されないことを確認する。テンプレートから直接 import すると、この2つのコードが表示オフのビルドにも入る。
 - ページ本体のISR・キャッシュを変えない。`SayoGate`・`SayoCardAction`・`SayoEntry`は作ってある。
 
 ### 9. G10 本番での疎通確認（最後）
