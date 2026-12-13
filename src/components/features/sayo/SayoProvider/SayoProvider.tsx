@@ -10,6 +10,7 @@ import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
 import { sayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoClient, SayoConsentScreenProps, SayoSummary } from '@/types/sayo';
+import { defaultChips } from './SayoProvider.config';
 import styles from './SayoProvider.module.scss';
 
 /** Storybook・確認用：最初から開いておく状態 */
@@ -34,8 +35,8 @@ let activeSayoProviders = 0;
 export type SayoProviderProps = {
   /** 取得関数のまとめ。本番は libs/api の実装、Storybook は架空実装 */
   client: SayoClient;
-  /** 候補ボタンの文言（気分タグで探す） */
-  chips: string[];
+  /** 候補ボタンの文言（気分タグで探す）。省略時は既定の4件 */
+  chips?: string[];
   /** リストページのカテゴリ（例：映画）。TOPは未指定 */
   category?: string;
   /**
@@ -61,7 +62,7 @@ export type SayoProviderProps = {
  * 参加済みで利用規約に未同意の場合は、要約・探す操作の前に同意画面を出し、同意してから続ける。
  * docs/develop/sayo_chat_spec.md §4・§7
  */
-export const SayoProvider = ({ client, chips, category, paused = false, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, onContextChange, children }: SayoProviderProps) => {
+export const SayoProvider = ({ client, chips = defaultChips, category, paused = false, initialRemaining = 30, initial, ConsentScreen = SayoConsentModal, onContextChange, children }: SayoProviderProps) => {
   const locale = useLocale();
   const [remaining, setRemaining] = useState(initialRemaining);
   const [health, setHealth] = useState<boolean | null>(null);

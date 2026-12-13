@@ -92,6 +92,7 @@ const DramaPagedPage = ({
         <link rel='canonical' href={canonicalUrl} />
       </Head>
       <ListTemplate
+        sayoPostType='drama'
         categoryName={categoryName}
         categoryDescription={formatListPageCategoryDescription(categoryName, loc)}
         posts={posts}

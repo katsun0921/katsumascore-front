@@ -18,11 +18,14 @@ type Props = {
 };
 
 export const PostCardImgLeft = ({ post, rank, className, highlightKeyword, priority, action }: Props) => (
-  <PostCardContainer className={['relative', className].filter(Boolean).join(' ')} dataComponent='PostCardImgLeft'>
+  <PostCardContainer
+    className={['relative [--post-card-image-width:max(120px,30%)]', className].filter(Boolean).join(' ')}
+    dataComponent='PostCardImgLeft'
+  >
     <Link
       href={post.slug}
       locale={linkLocaleForHref(post.slug)}
-      className='relative grid grid-cols-[minmax(120px,30%)_minmax(0,1fr)] items-stretch text-inherit'
+      className='relative grid grid-cols-[var(--post-card-image-width)_minmax(0,1fr)] items-stretch text-inherit'
     >
       {rank !== undefined && <PostCardRankBadge rank={rank} />}
       <PostCardMedia image={post.image} title={post.title} className='min-h-full' priority={priority} />
@@ -34,6 +37,10 @@ export const PostCardImgLeft = ({ post, rank, className, highlightKeyword, prior
         highlightKeyword={highlightKeyword}
       />
     </Link>
-    {action && <div className='absolute right-2 top-2 z-10'>{action}</div>}
+    {action && (
+      <div className='absolute top-2 right-[calc(100%-var(--post-card-image-width)+var(--space-8))] z-10 max-w-[calc(var(--post-card-image-width)-var(--space-16))]'>
+        {action}
+      </div>
+    )}
   </PostCardContainer>
 );

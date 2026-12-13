@@ -92,6 +92,7 @@ const AnimeIndexPage = ({
         <link rel='canonical' href={canonicalUrl} />
       </Head>
       <ListTemplate
+        sayoPostType='anime'
         categoryName={categoryName}
         categoryDescription={formatListPageCategoryDescription(categoryName, loc)}
         posts={posts}

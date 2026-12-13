@@ -10,8 +10,8 @@ export type SayoCardActionProps = {
   title: string;
   /** 同じ並びの記事ID（モーダルの「前の作品／次の作品」に使う） */
   groupIds?: number[];
-  /** long：リストの先頭記事など、文言を長く／compact：顔だけ */
-  size?: 'short' | 'long' | 'compact';
+  /** long：リード記事向けの長い文言／compact：顔だけ／responsive：モバイルでは顔だけ */
+  size?: 'short' | 'long' | 'compact' | 'responsive';
   className?: string;
 };
 
@@ -26,6 +26,8 @@ export const SayoCardAction = ({ articleId, title, groupIds, size = 'short', cla
     <SayoFaceButton
       label={label}
       ariaLabel={`『${title}』${t(messages, ['aria'], locale)}`}
+      compactOnMobile={size === 'responsive'}
+      wrapLabel={size === 'long'}
       compact={size === 'compact'}
       disabled={blocksCountedActions(sayo.block)}
       title={notJoined ? t(messages, ['notJoined'], locale) : undefined}

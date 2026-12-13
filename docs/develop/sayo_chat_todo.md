@@ -30,7 +30,7 @@
 
 ### 2. G4 本番の`SayoClient`
 
-- 2026-12-12に`src/libs/api/sayoChat.ts`を実装した（ページへの接続はG8）。テストは`npm run test:sayo-chat`。決まりは[フロント仕様](sayo_chat_spec.md)の§7.4。
+- 2026-12-12に`src/libs/api/sayoChat.ts`を実装し、G8で対象ページに接続した。テストは`npm run test:sayo-chat`。決まりは[フロント仕様](sayo_chat_spec.md)の§7.4。
 - **残り（ai-chat待ち）**：参加確認・要約・候補のAPIは、ai-chatにまだ実装もスキーマも無い。フロントは仮の形（フロント仕様§8）で作ったので、スキーマが決まったら合わせる。候補は、パスと、候補ボタンの文言から気分タグへの対応も未定。
 
 ### 3. G6 ローカル確認用のモック
@@ -76,18 +76,19 @@
   - `SayoClient.getStatus`・`SayoStatus`をやめ、停止は`SayoProvider`の`paused`で受け取る。`SayoPausedNotice`は既定文だけにした。
   - 開発者ツールの「通常」「停止中」「非表示」は`resolveSayoFlags`で反映する。Storybookは引数`paused`・`enabled`で再現する。
   - `deploy-cloudflare-workers.yml`で、Repository variables（`vars.SAYO_ENABLED`・`vars.SAYO_PAUSED`）を`NEXT_PUBLIC_SAYO_*`として渡す。
-- 残り：GitHubのRepository variablesを登録する（本番で出すとき`SAYO_ENABLED=1`）。G8でTOP・リストを`SayoRoot`で包む。
+- 残り：GitHubのRepository variablesを登録する（本番で出すとき`SAYO_ENABLED=1`）。
 - 作りかけていた中継API（#333）は閉じる。WP側のブランチ（`katsumascore_wordpress_theme`の`ccr-666d327f-w29w9v`）もマージしない。
 
 ### 8. G8 TOP・リストへの組み込み
 
-- `HomeTemplate`・`ListTemplate`を`SayoRoot`で包み、`SayoGate`の内側からカードに`SayoCardAction`を渡し、入口（`SayoEntry`）を置く。`ja`だけ。
-- G8では`SayoEntry`・`SayoCardAction`・`SayoGate`のディレクトリの公開入口を使う。ページ接続後に、表示オフの本番ビルドでサヨのJS・CSSが配信されないことを確認する。
-- ページ本体のISR・キャッシュを変えない。`SayoGate`・`SayoCardAction`・`SayoEntry`は作ってある。
+- 日本語TOPと映画・アニメ・ドラマの一覧（2ページ目以降を含む）を`SayoRoot`に接続した。TOPはヒーロー直下、一覧はリード記事の上に入口を置き、カードの「要約」から同じ並びの作品へ送れる。
+- `SayoEntry`・`SayoCardAction`・`SayoGate`の公開入口を使用する。カテゴリ一覧の候補ボタンは対象カテゴリを渡し、自由入力では全記事から探す。
+- ページ本体はISRのまま配信する。模擬WordPressと模擬APIを使った本番ビルドで、対象ページの表示・要約・検索範囲と、表示オフでサヨ専用のJS・CSSが配信されないことを確認した。実APIでの疎通はG10で行う。
 
 ### 9. G10 本番での疎通確認（最後）
 
 - 手順書5章のV1〜V8を、TOP・リストで確かめる。
+- 本番TOPのCore Web VitalsでCLSを確認する。PCとスマホの初回表示で、サヨの表示オン・オフを比較し、参加確認のあとに入口が出たときのずれを記録する。測定結果を見て、入口の高さを先に確保するか、初期ビューポートの外へ入口を移すかを判断する。
 - G4の本番用クライアントを用意し、ローカルから実APIへ接続する経路を決めてから、開発者ツールのAPIモードを有効にする。手順は[開発者ツールの文書](dev_tools_box.md)の9章を参照する。
 - 前提：フロントのデプロイ、ai-chatのAPI追加の本番反映、承認済み要約のデータが本番の索引にあること、参加専用ページ`/api/chat/join`が本番にあること。どれかが欠けるとV3と要約・候補を確かめられない。
 - V7（間違った鍵）は、IPの失敗回数が増える（1日10回で締め出し）ので1〜2回にとどめる。

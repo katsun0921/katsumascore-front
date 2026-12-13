@@ -1,4 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
+import { useState } from 'react';
+import { SayoProvider } from '@/components/features/sayo/SayoProvider';
+import type { SayoRootProps } from '@/components/features/sayo/SayoRoot';
+import { createSayoMockClient } from '@/components/features/sayo/mocks/sayoMockClient';
+// Storybookはビルド時の表示設定に依存せず、要素の実体をモックのProviderにつなぐ。
+import { SayoCardAction } from '@/components/features/sayo/SayoCardAction/SayoCardAction';
+import { SayoEntry } from '@/components/features/sayo/SayoEntry/SayoEntry';
+import { SayoGate } from '@/components/features/sayo/SayoGate/SayoGate';
 import {
   mockHeroData,
   mockRankingPosts,
@@ -11,7 +20,10 @@ import {
   mockFeaturedItems,
   mockCuratedSeriesItems,
 } from '@/components/ui-home/mocks/home';
+import { sayoMockArticles } from '@/mocks/sayo';
+import type { Post } from '@/types/post';
 import { HomeTemplate } from './HomeTemplate';
+import type { HomeTemplateSayoComponents } from './HomeTemplate.types';
 
 const meta: Meta<typeof HomeTemplate> = {
   title: 'Templates/HomeTemplate',
@@ -19,6 +31,8 @@ const meta: Meta<typeof HomeTemplate> = {
   parameters: {
     layout: 'fullscreen',
   },
+  args: { sayoComponents: null },
+  argTypes: { sayoComponents: { table: { disable: true } } },
 };
 
 export default meta;
@@ -71,8 +85,60 @@ const defaultArgs = {
   },
 };
 
+/** 開発者ツールの設定に依存せず、Storyのマウントごとに参加済みの状態から始める。 */
+const MockSayoRoot = ({ children }: SayoRootProps) => {
+  const [client] = useState(() => createSayoMockClient());
+  return <SayoProvider client={client}>{children}</SayoProvider>;
+};
+
+const mockSayoComponents = {
+  Root: MockSayoRoot,
+  Gate: SayoGate,
+  Entry: SayoEntry,
+  CardAction: SayoCardAction,
+} satisfies HomeTemplateSayoComponents;
+
+const sayoPosts: Post[] = sayoMockArticles.map((article) => ({
+  id: String(article.id),
+  slug: article.href,
+  title: article.title,
+  excerpt: '',
+  image: article.image,
+  publishedAt: '2026-10-20',
+  category: article.category,
+  score: article.score,
+}));
+
 export const Default: Story = {
   args: defaultArgs,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('region', { name: /ホームヒーロー|home hero/i })).toBeInTheDocument();
+    await expect(canvas.queryByRole('region', { name: '何を観ようか迷ったら' })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: /要約/ })).not.toBeInTheDocument();
+  },
+};
+
+/** サヨの入口と要約ボタンを、実際のTOPの配置で確認する。 */
+export const WithSayo: Story = {
+  globals: { locale: 'ja' },
+  args: {
+    ...defaultArgs,
+    rankingPosts: sayoPosts,
+    latestPosts: sayoPosts,
+    animePosts: sayoPosts.filter(({ category }) => category === 'アニメ'),
+    highScorePosts: sayoPosts,
+    nowShowingPosts: sayoPosts.slice(0, 3),
+    curatedCollections: [{ ...defaultArgs.curatedCollections[0], kind: 'posts', posts: sayoPosts }],
+    recommendBlocks: defaultArgs.recommendBlocks.map((block) => ({ ...block, posts: sayoPosts })),
+  },
+  render: (args) => <HomeTemplate {...args} sayoComponents={mockSayoComponents} />,
+  play: async ({ canvas }) => {
+    const hero = canvas.getByRole('region', { name: 'ホームヒーローセクション' });
+    const entry = await canvas.findByRole('region', { name: '何を観ようか迷ったら' });
+    await expect(hero.nextElementSibling).toContainElement(entry);
+    const summaries = await canvas.findAllByRole('button', { name: /霧の灯台守.*要約/ });
+    await expect(summaries[0]).toBeEnabled();
+  },
 };
 
 export const MinimalData: Story = {
