@@ -50,7 +50,7 @@ TOP／リスト（ISR）
 - 要約モーダルには「もっと聞く」（チップ・入力欄）を置かない。会話はノベル画面に集める。
 - ノベル画面の選択肢：「見どころをもう少し」「似た作品は？」「惜しいところは？」「結末を教えて（ネタバレ）」。
 - ネタバレを含む返事（`spoiler: true`）は「ネタバレあり」の印と「表示する」を挟む。
-- 戻り方：ノベル画面の「← 要約に戻る／結果に戻る」と Esc でモーダルへ、✕で一覧へ。
+- 戻り方：ノベル画面の「← 要約に戻る／結果に戻る」と Esc でモーダルへ、✕で一覧へ。参加期限が切れたときは「← 一覧に戻る」と Esc で一覧へ。
 
 ### 3.1 はじめて使う人への利用規約の同意（Phase 1c、2026-11-24）
 
@@ -243,7 +243,7 @@ type SayoClient = {
 
 - 要約・候補の `requestId` はクライアントの中で発行する。検証できる応答が届いたら捨て、届かなかったとき（通信失敗・壊れた応答）だけ残し、利用者が同じ操作をやり直したときに再利用する。自動の再送はしない。
 - `getSummary`・`searchByMood`・`searchFree` の失敗は、`status` を持つ `SayoChatError`（`src/libs/sayoChatError.ts`）を投げる。`sendMessage` は失敗も `status` で返す。
-- `error`・`disabled`・`session_expired`・`invalid_avatar` の応答の `remaining` は使わない。ai-chat は、実際の残りと関係なく `0` を返すことがあるため。
+- `error`・`disabled`・`session_expired`・`invalid_avatar`・`limit_global` の応答の `remaining` は使わない。ai-chat は、利用者の残り回数と関係なく `0` を返すことがあるため。
 - 記事と画像のURLは `https://katsumascore.blog` のものだけを使い、パスに直す。
 - `searchFree` はカテゴリを受け取らない（すべての記事から探す）。結果は `/message` の `spoiler` を引き継ぐ。
 

@@ -74,8 +74,8 @@ test('会話：HTTPのコードにかかわらず本文の status を読む', as
 });
 
 test('会話：残り回数が分からない失敗の remaining: 0 を、残り0と取り違えない', async () => {
-  for (const status of ['error', 'disabled', 'session_expired', 'invalid_avatar']) {
-    const { client } = setup({ status: 503, body: failure(status) });
+  for (const [http, status] of [[502, 'error'], [503, 'disabled'], [401, 'session_expired'], [400, 'invalid_avatar'], [429, 'limit_global']] as const) {
+    const { client } = setup({ status: http, body: failure(status) });
     assert.equal((await client.sendMessage({ message: '質問' })).remaining, undefined, status);
   }
   const { client } = setup({ status: 429, body: failure('limit_user') });

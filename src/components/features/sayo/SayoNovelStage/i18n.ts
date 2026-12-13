@@ -2,6 +2,7 @@ export const messages = {
   back: {
     post: { ja: '← 要約に戻る', en: '← Back to summary' },
     search: { ja: '← 結果に戻る', en: '← Back to results' },
+    list: { ja: '← 一覧に戻る', en: '← Back to list' },
   },
   title: {
     postPrefix: { ja: '『', en: '“' },

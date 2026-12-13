@@ -97,6 +97,7 @@ export const SessionExpired: Story = {
     await userEvent.click(summary);
     await userEvent.click(await canvas.findByRole('button', { name: /詳しく知りたい/ }));
     const novel = within(await canvas.findByRole('dialog'));
+    await expect(novel.getByRole('button', { name: '← 要約に戻る' })).toBeInTheDocument();
     await waitFor(() => expect(novel.queryByText(/少し考えています/)).not.toBeInTheDocument());
     const choice = await novel.findByRole('button', { name: '見どころをもう少し' });
     await userEvent.click(choice);
@@ -104,6 +105,9 @@ export const SessionExpired: Story = {
     await expect(novel.queryByRole('button', { name: '見どころをもう少し' })).not.toBeInTheDocument();
     await expect(novel.queryByRole('textbox')).not.toBeInTheDocument();
     await expect(summary).toBeDisabled();
+    await userEvent.click(novel.getByRole('button', { name: '← 一覧に戻る' }));
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: '怖すぎないホラー' })).toBeDisabled();
   },
 };
 
@@ -128,6 +132,10 @@ export const SummaryLimitReached: Story = {
     const modal = within(await canvas.findByRole('dialog'));
     await expect(await modal.findByText(/明日/)).toBeInTheDocument();
     await expect(modal.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(modal.getByRole('button', { name: '閉じる' }));
+    await expect(summary).toBeDisabled();
+    await userEvent.click(summary);
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
   },
 };
 
@@ -239,6 +247,20 @@ export const ListFreeScope: Story = {
 
 /** 今日の回数を使い切った */
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };
+
+/** LLM の停止設定がオンでも、残り0回なら要約・候補ボタンを止めて上限を案内する */
+export const PausedAndLimitReached: Story = {
+  args: { view: 'list', paused: true, options: { remaining: 0 } },
+  play: async ({ canvas }) => {
+    const entry = within(await canvas.findByRole('region', { name: '何を観ようか迷ったら' }));
+    await expect(entry.getByText(/明日（日本時間0時）/)).toBeInTheDocument();
+    await expect(entry.getByRole('button', { name: '怖すぎないホラー' })).toBeDisabled();
+    await expect(entry.queryByRole('textbox')).not.toBeInTheDocument();
+    for (const summary of canvas.getAllByRole('button', { name: /要約/ })) {
+      await expect(summary).toBeDisabled();
+    }
+  },
+};
 
 /** 表示の環境変数がオフ（SayoRoot が SayoProvider を描かない）：サヨのUIは何も出ない（カードは通常どおり） */
 export const Hidden: Story = {
