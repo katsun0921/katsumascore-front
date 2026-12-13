@@ -20,13 +20,18 @@ import { SayoRoot, canLoadSayo } from '@/components/features/sayo/SayoRoot';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
 import { messages } from './i18n';
-import type { HomeTemplateProps } from './HomeTemplate.types';
+import type { HomeTemplateProps, HomeTemplateSayoComponents } from './HomeTemplate.types';
 
-const renderSayoCardAction: HomeCardActionRenderer = (post, group) => (
-  <SayoGate>
-    <SayoCardAction articleId={Number(post.id)} title={post.title} groupIds={group.map((item) => Number(item.id))} />
-  </SayoGate>
-);
+const defaultSayoComponents = canLoadSayo ? {
+  Root: SayoRoot,
+  Gate: SayoGate,
+  Entry: SayoEntry,
+  CardAction: SayoCardAction,
+} : null;
+
+type Props = HomeTemplateProps & {
+  sayoComponents?: HomeTemplateSayoComponents | null;
+};
 
 /**
  * DOM順はSPファースト。body（.homeTemplate__body）は SP / PC とも 1 列の縦積み。
@@ -55,22 +60,29 @@ export const HomeTemplate = ({
   curatedCollections,
   theaterReleaseHighlight,
   vodReleaseHighlight,
-}: HomeTemplateProps) => {
+  sayoComponents = defaultSayoComponents,
+}: Props) => {
   const locale = useLocale();
-  const showSayo = canLoadSayo && locale === 'ja';
-  const renderCardAction = showSayo ? renderSayoCardAction : undefined;
+  const sayo = locale === 'ja' ? sayoComponents : null;
+  const renderCardAction: HomeCardActionRenderer | undefined = sayo
+    ? (post, group) => (
+      <sayo.Gate>
+        <sayo.CardAction articleId={Number(post.id)} title={post.title} groupIds={group.map((item) => Number(item.id))} />
+      </sayo.Gate>
+    )
+    : undefined;
 
   const content = (
     <PageLayout>
     <div data-component='HomeTemplate' className='homeTemplate max-w-full min-w-0 overflow-x-hidden'>
       <HomeHero {...hero} />
 
-      {showSayo && (
-        <SayoGate>
+      {sayo && (
+        <sayo.Gate>
           <div className='mx-auto max-w-[var(--layout-width-content-max)] px-4 pt-6 md:px-8'>
-            <SayoEntry />
+            <sayo.Entry />
           </div>
-        </SayoGate>
+        </sayo.Gate>
       )}
 
       {locale === 'ja' && (
@@ -202,5 +214,5 @@ export const HomeTemplate = ({
     </div>
     </PageLayout>
   );
-  return showSayo ? <SayoRoot>{content}</SayoRoot> : content;
+  return sayo ? <sayo.Root>{content}</sayo.Root> : content;
 };

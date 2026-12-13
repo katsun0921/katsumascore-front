@@ -141,11 +141,7 @@ export const ListTemplate = ({
         <div className='space-y-8'>
           <VodLegend services={legendServices} />
 
-          {sayoCategory && (
-            <SayoGate>
-              <SayoEntry />
-            </SayoGate>
-          )}
+          {sayoCategory && <SayoEntry />}
 
           {posts.length > 0 && !isLoading && (
             <div className='flex flex-col gap-3 lg:gap-4'>
