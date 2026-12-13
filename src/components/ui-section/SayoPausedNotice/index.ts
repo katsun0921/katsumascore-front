@@ -1,2 +1,2 @@
-export { SayoPausedNotice } from './SayoPausedNotice';
+export { SayoPausedNotice, sayoPausedNoticeText } from './SayoPausedNotice';
 export type { SayoPausedNoticeProps } from './SayoPausedNotice';

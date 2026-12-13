@@ -159,7 +159,7 @@ test('候補：requestId つきで送り、カテゴリが違えば別の reques
   const { client, calls } = setup({ fail: true }, { body: empty }, { status: 429, body: failure('limit_user') });
   await rejectsWith(client.searchByMood({ label: '泣ける' }, '映画'), 'error');
   const r = await client.searchByMood({ label: '泣ける' }, 'アニメ');
-  assert.deepEqual([r.source, r.reply, r.articles.length], ['tags', 'ありません', 0]);
+  assert.deepEqual([r.source, r.status, r.reply, r.articles.length], ['tags', 'no_match', 'ありません', 0]);
   await rejectsWith(client.searchByMood({ label: '泣ける' }, '映画'), 'limit_user');
   assert.deepEqual(calls.map((c) => c.body.requestId), ['req-1', 'req-2', 'req-1']);
   assert.deepEqual([calls[0].body.mood, calls[0].body.category], ['泣ける', '映画']);
@@ -168,7 +168,7 @@ test('候補：requestId つきで送り、カテゴリが違えば別の reques
 test('自由入力：/message の結果を返し、失敗は status つきで投げる', async () => {
   const { client } = setup({ body: message() }, { body: message({ status: 'off_topic', articles: [] }) }, { status: 401, body: failure('session_expired') });
   assert.equal((await client.searchFree('質問')).source, 'llm');
-  assert.equal((await client.searchFree('質問')).articles.length, 0);
+  assert.equal((await client.searchFree('質問')).status, 'off_topic');
   await rejectsWith(client.searchFree('質問'), 'session_expired');
   await rejectsWith(client.searchFree('あ'.repeat(201)), 'too_long');
 });

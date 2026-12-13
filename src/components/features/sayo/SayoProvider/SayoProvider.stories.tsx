@@ -224,23 +224,26 @@ export const ListFreeScope: Story = {
 
     const novel = within(await canvas.findByRole('dialog'));
     await expect(await novel.findByText('提灯坂の怪談帖')).toBeInTheDocument();
-    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
-    const log = within(novel.getByRole('complementary', { name: 'これまでの会話' }));
-    await expect(await log.findByText(/すべての記事から選びました/)).toBeInTheDocument();
-    await expect(log.queryByText(/映画の記事から選びました/)).not.toBeInTheDocument();
+    const openLog = async () => {
+      await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
+      return within(novel.getByRole('complementary', { name: 'これまでの会話' }));
+    };
+    const firstLog = await openLog();
+    await expect(await firstLog.findByText(/すべての記事から選びました/)).toBeInTheDocument();
+    await expect(firstLog.queryByText(/映画の記事から選びました/)).not.toBeInTheDocument();
     await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
 
     await userEvent.click(novel.getByRole('button', { name: '「泣ける作品」で探す' }));
     await expect(await novel.findByText('さよならの温度')).toBeInTheDocument();
-    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
-    await expect(await log.findByText(/映画の記事から選びました/)).toBeInTheDocument();
+    const moodLog = await openLog();
+    await expect(await moodLog.findByText(/映画の記事から選びました/)).toBeInTheDocument();
     await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
 
     const novelInput = novel.getByRole('textbox', { name: 'サヨへのメッセージ' });
     await userEvent.type(novelInput, 'ドラマ{Enter}');
     await expect(await novel.findByText('星屑ランドリー')).toBeInTheDocument();
-    await userEvent.click(novel.getByRole('button', { name: /^履歴$/ }));
-    await expect(await log.findByText(/ドラマ.*すべての記事から選びました/)).toBeInTheDocument();
+    const fullLog = await openLog();
+    await expect(await fullLog.findByText(/ドラマ.*すべての記事から選びました/)).toBeInTheDocument();
     await userEvent.click(novel.getByRole('button', { name: '履歴を閉じる' }));
   },
 };

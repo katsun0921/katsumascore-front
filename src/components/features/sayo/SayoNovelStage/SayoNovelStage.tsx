@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import Image from 'next/image';
+import { isSayoInputTooLong } from '@/libs/sayoInput';
 import { SAYO_FULL_SIZE, sayoFullSrc } from '@/libs/sayoAssets';
 import { SayoChoice } from '@/components/ui-parts/SayoChoice';
 import { SayoNovelWindow } from '@/components/ui-section/SayoNovelWindow';
 import { SayoShelf } from '@/components/ui-section/SayoShelf';
-import { SayoPausedNotice } from '@/components/ui-section/SayoPausedNotice';
+import { SayoPausedNotice, sayoPausedNoticeText } from '@/components/ui-section/SayoPausedNotice';
+import { SayoConversationLog } from '@/components/features/sayo/SayoConversationLog';
 import { blocksCountedActions, useSayo } from '@/components/features/sayo/useSayo';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
@@ -24,10 +26,16 @@ export const SayoNovelStage = () => {
   const m = (path: string[]) => t(messages, path, locale);
   const novel = sayo.novel;
   const backRef = useRef<HTMLButtonElement>(null);
+  const logTrigger = useRef<HTMLButtonElement>(null);
   const [logOpen, setLogOpen] = useState(false);
 
   const texts: NovelTexts = {
-    thinking: m(['thinking']),
+    failure: (status, system) => {
+      if (system) return m(['system', system]);
+      if (status === 'limit_user') return sayoPausedNoticeText('limit', locale);
+      if (status === 'limit_global') return sayoPausedNoticeText('closed', locale);
+      return sayoPausedNoticeText('stopped', locale);
+    },
     openPost: (title, summary) => `『${title}』${m(['open', 'post'])}\n${summary}\n${m(['open', 'postEnd'])}`,
     openSearch: (reply, category) => {
       const scope = category ? `${category}${m(['open', 'searchScoped'])}` : m(['open', 'searchAll']);
@@ -45,12 +53,22 @@ export const SayoNovelStage = () => {
   const talk = useNovelTalk(sayo, novel ?? { kind: 'post', id: 0, search: null }, texts);
   const typed = useTypewriter(talk.thinking ? '' : talk.text);
 
+  const closeLog = () => {
+    setLogOpen(false);
+    requestAnimationFrame(() => logTrigger.current?.focus());
+  };
+
+  const { backFromNovel } = sayo;
   useEffect(() => { backRef.current?.focus(); }, []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') sayo.backFromNovel(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (logOpen) { closeLog(); return; }
+      backFromNovel();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [sayo]);
+  }, [backFromNovel, logOpen]);
 
   if (!novel) return null;
 
@@ -68,7 +86,7 @@ export const SayoNovelStage = () => {
     const value = input?.value.trim() ?? '';
     if (!value || llmBlocked) return;
     void talk.send({ label: value, message: value, kind: 'llm' });
-    if (input) input.value = '';
+    if (input && !isSayoInputTooLong(value)) input.value = '';
   };
 
   const windowBody = () => {
@@ -91,17 +109,17 @@ export const SayoNovelStage = () => {
         <Image src={sayoFullSrc(talk.expression)} alt={m(['stageAlt'])} width={SAYO_FULL_SIZE.width} height={SAYO_FULL_SIZE.height} className='sayoNovelStage__bg' />
       </div>
 
-      <div className='sayoNovelStage__hud'>
+      <div className='sayoNovelStage__hud' inert={logOpen}>
         <button ref={backRef} type='button' className='sayoNovelStage__pill sayoNovelStage__back' onClick={sayo.backFromNovel}>
           {m(['back', backLabel])}
         </button>
         <h2 className='sayoNovelStage__title' id='sayoNovelTitle'>{heading}</h2>
         <span className='sayoNovelStage__pill'>{m(['remaining'])} <strong>{sayo.remaining}</strong></span>
-        <button type='button' className='sayoNovelStage__pill' onClick={() => setLogOpen(true)} aria-controls='sayoNovelLog'>{m(['log'])}</button>
+        <button ref={logTrigger} type='button' className='sayoNovelStage__pill' onClick={() => setLogOpen(true)} aria-expanded={logOpen} aria-controls={logOpen ? 'sayoNovelLog' : undefined}>{m(['log'])}</button>
         <button type='button' className='sayoNovelStage__pill' onClick={sayo.closeAll} aria-label={m(['close'])}>✕</button>
       </div>
 
-      <div className='sayoNovelStage__bottom'>
+      <div className='sayoNovelStage__bottom' inert={logOpen}>
         <div className='sayoNovelStage__inner'>
           <SayoShelf articles={talk.shelf} currentId={talk.currentId} onTalk={sayo.remaining > 0 && !blocksCountedActions(sayo.block) ? sayo.talkAbout : undefined} />
           <SayoNovelWindow
@@ -133,7 +151,7 @@ export const SayoNovelStage = () => {
           {!llmBlocked && (
             <form className='sayoNovelStage__reply' onSubmit={onSubmit}>
               <label className='sayoNovelStage__srOnly' htmlFor='sayoNovelInput'>{m(['input', 'label'])}</label>
-              <input id='sayoNovelInput' name='sayo-novel' maxLength={200} autoComplete='off' placeholder={m(['input', 'placeholder'])} />
+              <input id='sayoNovelInput' name='sayo-novel' autoComplete='off' placeholder={m(['input', 'placeholder'])} />
               <button type='submit' disabled={talk.busy}>{m(['input', 'send'])}</button>
             </form>
           )}
@@ -141,21 +159,7 @@ export const SayoNovelStage = () => {
         </div>
       </div>
 
-      <aside id='sayoNovelLog' className={`sayoNovelStage__log${logOpen ? ' is-open' : ''}`} aria-label={m(['logTitle'])} aria-hidden={!logOpen}>
-        <div className='sayoNovelStage__logHead'>
-          <span>{m(['logTitle'])}</span>
-          <button type='button' className='sayoNovelStage__pill' onClick={() => setLogOpen(false)} aria-label={m(['closeLog'])}>✕</button>
-        </div>
-        <div className='sayoNovelStage__logBody'>
-          {talk.log.map((l, i) => (
-            // 同じ文が続くことがあるため、並び順を key に含める
-            <div key={`${i}-${l.who}`}>
-              <span className={`sayoNovelStage__logWho${l.who === 'user' ? ' sayoNovelStage__logWho--user' : ''}`}>{m([l.who === 'user' ? 'you' : 'sayo'])}</span>
-              {l.hidden ? m(['spoiler', 'hidden']) : l.text}
-            </div>
-          ))}
-        </div>
-      </aside>
+      {logOpen && <SayoConversationLog turns={sayo.conversation} hiddenReply={m(['spoiler', 'hidden'])} onClose={closeLog} />}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from 'react';
 import Image from 'next/image';
+import { isSayoInputTooLong } from '@/libs/sayoInput';
 import { SAYO_FACE_SRC } from '@/libs/sayoAssets';
 import { useLocale } from '@/i18n/provider';
 import { t } from '@/i18n/t';
@@ -32,9 +33,14 @@ export const SayoAskBox = ({ chips, category, onChip, onSubmit, notice, disabled
     e.preventDefault();
     const input = e.currentTarget.elements.namedItem('sayo-ask') as HTMLInputElement | null;
     const text = input?.value.trim() ?? '';
-    if (!text || !onSubmit) return;
+    if (!input || !text || !onSubmit) return;
+    if (isSayoInputTooLong(text)) {
+      input.setCustomValidity(t(messages, ['form', 'tooLong'], locale));
+      input.reportValidity();
+      return;
+    }
     onSubmit(text);
-    if (input) input.value = '';
+    input.value = '';
   };
 
   return (
@@ -55,7 +61,7 @@ export const SayoAskBox = ({ chips, category, onChip, onSubmit, notice, disabled
         {onSubmit && (
           <form className='sayoAskBox__form' onSubmit={handleSubmit}>
             <label className='sayoAskBox__srOnly' htmlFor={inputId}>{t(messages, ['form', 'label'], locale)}</label>
-            <input id={inputId} name='sayo-ask' maxLength={200} autoComplete='off' placeholder={t(messages, ['form', 'placeholder'], locale)} />
+            <input id={inputId} name='sayo-ask' onInput={(event) => event.currentTarget.setCustomValidity('')} autoComplete='off' placeholder={t(messages, ['form', 'placeholder'], locale)} />
             <button type='submit'>{t(messages, ['form', 'submit'], locale)}</button>
           </form>
         )}
