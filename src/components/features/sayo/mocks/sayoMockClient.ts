@@ -107,18 +107,18 @@ export const createSayoMockClient = (opts: SayoMockOptions = {}): SayoClient => 
       const def = sayoMockChips.find((c) => c.label === chip.label);
       const pool = category ? sayoMockArticles.filter((a) => a.category === category) : sayoMockArticles;
       const articles = def ? pool.filter((a) => a.moodTags.some((tag) => def.tags.includes(tag))).slice(0, 3) : [];
-      return { source: 'tags', reply: articles.length && def ? def.reply : NO_MATCH, articles, spoiler: false, remaining };
+      return { source: 'tags', status: articles.length ? 'ok' : 'no_match', reply: articles.length && def ? def.reply : NO_MATCH, articles, spoiler: false, remaining };
     },
     // 本番と同じく、カテゴリで絞らずにすべての記事から探す
     searchFree: async (query) => {
       await wait(delay * 3);
       failIfForced();
       remaining = Math.max(0, remaining - 1);
-      if (SPOILER_WORDS.test(query)) return { source: 'llm', reply: FREE_SPOILER_REPLY, articles: [sayoMockArticles[0]], spoiler: true, remaining };
+      if (SPOILER_WORDS.test(query)) return { source: 'llm', status: 'ok', reply: FREE_SPOILER_REPLY, articles: [sayoMockArticles[0]], spoiler: true, remaining };
       const ids = FREE_WORDS.filter((w) => w.re.test(query)).flatMap((w) => w.ids);
       const articles = sayoMockArticles.filter((a) => ids.includes(a.id)).slice(0, 3);
       const reply = articles.length ? `「${query}」でしたら、記事の中からこちらを選びました。気になる作品があれば、要約もお話しできますよ。` : NO_MATCH;
-      return { source: 'llm', reply, articles, spoiler: false, remaining };
+      return { source: 'llm', status: articles.length ? 'ok' : 'no_match', reply, articles, spoiler: false, remaining };
     },
     sendMessage: async ({ message, articleId }) => {
       await wait(delay * 3);

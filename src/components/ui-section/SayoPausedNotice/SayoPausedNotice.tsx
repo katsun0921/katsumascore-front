@@ -10,12 +10,16 @@ export type SayoPausedNoticeProps = {
   className?: string;
 };
 
+/** 画面と会話履歴に共通する停止・上限の案内文 */
+export const sayoPausedNoticeText = (reason: SayoPausedNoticeProps['reason'], locale: ReturnType<typeof useLocale>) =>
+  t(messages, ['default', reason], locale);
+
 /** LLMを使う会話を止めているときの案内。サヨのせりふではなく、システムの表示として出す。文はすべて既定文（案内文・再開予定は設定しない） */
 export const SayoPausedNotice = ({ reason, tone = 'light', className }: SayoPausedNoticeProps) => {
   const locale = useLocale();
   return (
     <div data-component='SayoPausedNotice' role='status' className={['sayoPausedNotice', `sayoPausedNotice--${tone}`, className].filter(Boolean).join(' ')}>
-      <p className='sayoPausedNotice__text'>{t(messages, ['default', reason], locale)}</p>
+      <p className='sayoPausedNotice__text'>{sayoPausedNoticeText(reason, locale)}</p>
       {/* 残り0回・停止中（stopped）・未参加では要約・候補ボタンも止めるので、「このまま使えます」とは言わない */}
       {(reason === 'paused' || reason === 'closed') && <p className='sayoPausedNotice__sub'>{t(messages, ['stillOk'], locale)}</p>}
     </div>

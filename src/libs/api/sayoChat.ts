@@ -7,16 +7,14 @@
  * 本番で表示が有効なときは SayoConnectedProvider が使う。TOP・リストへの設置は G8 で行う。
  */
 import type { z } from 'zod';
+import { isSayoInputTooLong } from '@/libs/sayoInput';
 import { SayoChatError } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoArticle, SayoClient, SayoMessageResult, SayoMessageStatus, SayoSearchResult } from '@/types/sayo';
+import type { SayoAnswerStatus, SayoArticle, SayoClient, SayoMessageResult, SayoMessageStatus, SayoSearchResult } from '@/types/sayo';
 import { healthSchema, messageResponseSchema, sessionSchema, summaryResponseSchema, toSitePath } from './sayoChat.schema';
 import type { ArticleCard, MessageResponse } from './sayoChat.schema';
 
 const AVATAR_ID = 'sayo';
-
-/** ai-chat の MAX_INPUT_CHARS。コードポイントで数える */
-const MAX_MESSAGE_CHARS = 200;
 
 const CHAT_PATHS = {
   health: '/api/chat/health',
@@ -31,7 +29,7 @@ const CHAT_PATHS = {
 const REMAINING_KNOWN: readonly SayoMessageStatus[] = ['ok', 'no_match', 'off_topic', 'too_long', 'limit_user', 'limit_global'];
 
 /** 回答として表示する status */
-const isAnswer = (status: SayoMessageStatus): status is Exclude<SayoMessageStatus, SayoFailureStatus> =>
+const isAnswer = (status: SayoMessageStatus): status is SayoAnswerStatus =>
   status === 'ok' || status === 'no_match' || status === 'off_topic';
 
 export type SayoChatDeps = {
@@ -71,7 +69,7 @@ const failedMessage = (status: SayoFailureStatus): SayoMessageResult =>
 /** 会話の結果を、探した結果に直す。失敗なら SayoChatError を投げる */
 const toSearchResult = (source: SayoSearchResult['source'], r: SayoMessageResult): SayoSearchResult => {
   if (!isAnswer(r.status)) throw new SayoChatError(r.status);
-  return { source, reply: r.reply, articles: r.articles, spoiler: r.spoiler, remaining: r.remaining };
+  return { source, status: r.status, reply: r.reply, articles: r.articles, spoiler: r.spoiler, remaining: r.remaining };
 };
 
 /**
@@ -143,7 +141,7 @@ export const createSayoChatClient = (deps: SayoChatDeps = {}): SayoClient => {
   const sendMessage: SayoClient['sendMessage'] = async ({ message, articleId }) => {
     const text = message.trim();
     if (text === '') return failedMessage('error');
-    if (Array.from(text).length > MAX_MESSAGE_CHARS) return failedMessage('too_long');
+    if (isSayoInputTooLong(text)) return failedMessage('too_long');
     try {
       const { body } = await post(CHAT_PATHS.message, { avatarId: AVATAR_ID, message: text, articleId });
       return toMessageResult(parse(messageResponseSchema, body));

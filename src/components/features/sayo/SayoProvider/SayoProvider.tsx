@@ -9,7 +9,7 @@ import { SayoConsentModal } from '@/components/features/sayo/SayoConsentModal';
 import { useSayoConsent } from '@/components/features/sayo/useSayoConsent';
 import { sayoFailureStatus } from '@/libs/sayoChatError';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoClient, SayoConsentScreenProps, SayoSummary } from '@/types/sayo';
+import type { SayoClient, SayoConsentScreenProps, SayoConversationTurn, SayoSummary } from '@/types/sayo';
 import { defaultChips } from './SayoProvider.config';
 import styles from './SayoProvider.module.scss';
 
@@ -72,6 +72,7 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
   const [joined, setJoined] = useState<boolean | null>(null);
   const [modal, setModal] = useState<SayoModalState | null>(null);
   const [novel, setNovel] = useState<SayoNovelState | null>(null);
+  const [conversation, setConversation] = useState<SayoConversationTurn[]>([]);
   const trigger = useRef<HTMLElement | null>(null);
   const summaries = useRef(new Map<number, SayoSummary>());
   const summaryGeneration = useRef(0);
@@ -170,6 +171,7 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
     trigger.current = el ?? null;
     withConsent(() => {
       const list = ids.includes(id) ? ids : [id, ...ids];
+      setConversation([]);
       setNovel(null);
       setModal({ kind: 'summary', ids: list, index: list.indexOf(id), search: null });
     });
@@ -187,11 +189,12 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
     if (stopped) { update({ failure: 'stopped' }); return; }
     if (search.kind === 'free' && !(await ensureHealth())) { update({ failure: 'closed' }); return; }
     try {
+      const sentAt = Date.now();
       const result = search.kind === 'chip'
         ? await client.searchByMood({ label: search.query }, search.category)
         : await client.searchFree(search.query);
       if (result.remaining !== undefined) setRemaining(result.remaining);
-      update({ result });
+      update({ result, answerInfo: { sentAt, remaining: result.remaining ?? remaining } });
     } catch (e) {
       update({ failure: SEARCH_FAILURE[handleRequestError(e)] ?? 'error' });
     }
@@ -203,6 +206,7 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
     withConsent(() => {
       // 自由入力はすべての記事から探すので、カテゴリを付けない（見出しの「〜の記事から」と検索範囲を揃える）
       const search: SayoSearchState = { query, kind, category: kind === 'chip' ? category : undefined, result: null };
+      setConversation([]);
       setNovel(null);
       setModal({ kind: 'search', search });
       void runSearch(search);
@@ -247,6 +251,7 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
   }, []);
 
   const closeAll = useCallback(() => {
+    setConversation([]);
     summaries.current.clear();
     summaryGeneration.current += 1;
     setModal(null);
@@ -297,8 +302,8 @@ export const SayoProvider = ({ client, chips = defaultChips, category, paused = 
 
   const value = useMemo<SayoContextValue>(() => ({
     client, summaryCache, visible, chips, category, remaining, setRemaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth,
-    modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
-  }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
+    modal, novel, conversation, setConversation, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout,
+  }), [client, summaryCache, visible, chips, category, remaining, block, markSessionExpired, handleRequestError, reportFailure, ensureHealth, modal, novel, conversation, openSummary, openSearch, showSummaryInSearch, backToSearch, revealSearch, step, openNovel, backFromNovel, closeAll, talkAbout]);
 
   // ページ本体にもサヨのスタイルを適用し、最後の Provider が外れたときに解除する。
   useLayoutEffect(() => {

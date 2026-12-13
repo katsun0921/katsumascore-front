@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { SayoFailureStatus } from '@/libs/sayoChatError';
-import type { SayoClient, SayoSearchResult, SayoSummary } from '@/types/sayo';
+import type { Dispatch, SetStateAction } from 'react';
+import type { SayoClient, SayoConversationTurn, SayoSearchResult, SayoSummary } from '@/types/sayo';
 
 /** 探した結果の状態（モーダル・ノベル画面で共有） */
 export type SayoSearchState = {
@@ -10,6 +11,8 @@ export type SayoSearchState = {
   /** 絞り込んだカテゴリ。候補ボタンだけ。自由入力はすべての記事から探すので付けない */
   category?: string;
   result: SayoSearchResult | null;
+  /** 入口の問いをノベル画面の履歴に引き継ぐために、検索の送信時刻と応答時の残りを控える */
+  answerInfo?: { sentAt: number; remaining: number };
   /** 結末に触れる結果（result.spoiler）を、利用者が「表示する」で開いたか */
   revealed?: boolean;
   /** closed＝ai-chat が受付終了（LLMを使う操作だけ）／stopped＝停止中（要約・候補も）／limit＝残り0回／error＝取得に失敗 */
@@ -77,6 +80,8 @@ export type SayoContextValue = {
   ensureHealth: () => Promise<boolean>;
   modal: SayoModalState | null;
   novel: SayoNovelState | null;
+  conversation: SayoConversationTurn[];
+  setConversation: Dispatch<SetStateAction<SayoConversationTurn[]>>;
   openSummary: (id: number, ids: number[], trigger?: HTMLElement | null) => void;
   openSearch: (query: string, kind: 'chip' | 'free', trigger?: HTMLElement | null) => void;
   showSummaryInSearch: (id: number) => void;

@@ -2,6 +2,7 @@ export const messages = {
   title: { ja: '何を観ようか迷ったら', en: 'Not sure what to watch?' },
   subtitle: { ja: 'サヨ ／ AI映画店主が、KatsumaScoreの記事から探します', en: 'Sayo, our AI shopkeeper, searches KatsumaScore reviews' },
   form: {
+    tooLong: { ja: '200文字までで入力してください。', en: 'Please keep it under 200 characters.' },
     label: { ja: 'サヨに探してほしい作品', en: 'What should Sayo look for?' },
     placeholder: { ja: '気分や好みを自由に（例：雨の日に観たい）', en: 'Describe your mood (e.g. something for a rainy day)' },
     submit: { ja: '探す', en: 'Search' },

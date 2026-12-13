@@ -261,57 +261,6 @@
     text-shadow: 0 1px 2px rgba(var(--color-black-rgb), 0.8);
   }
 
-  &__log {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: 5;
-    display: flex;
-    flex-direction: column;
-    width: min(420px, 100%);
-    border-left: 1px solid rgba(var(--color-white-rgb), 0.18);
-    background: rgba(var(--color-sayo-window-rgb), 0.96);
-    transform: translateX(100%);
-    transition: transform 0.3s ease;
-    visibility: hidden;
-
-    &.is-open {
-      transform: none;
-      visibility: visible;
-    }
-  }
-
-  &__logHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-12) var(--space-16);
-    border-bottom: 1px solid rgba(var(--color-white-rgb), 0.18);
-    font-family: var(--font-heading);
-  }
-
-  &__logBody {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-12);
-    padding: var(--space-16);
-    overflow-y: auto;
-    font-size: var(--font-size-fixed-14);
-    line-height: 1.8;
-    white-space: pre-wrap;
-  }
-
-  &__logWho {
-    display: block;
-    color: var(--color-sayo-amber);
-    font-size: var(--font-size-caption);
-    font-weight: 700;
-
-    &--user {
-      color: var(--color-sayo-stage-dim);
-    }
-  }
-
   &__srOnly {
     position: absolute;
     width: 1px;

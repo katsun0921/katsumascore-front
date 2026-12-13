@@ -11,11 +11,7 @@ export const messages = {
   },
   remaining: { ja: '今日あと', en: 'Left today' },
   log: { ja: '履歴', en: 'Log' },
-  logTitle: { ja: 'これまでの会話', en: 'Conversation' },
   close: { ja: '閉じて一覧に戻る', en: 'Close' },
-  closeLog: { ja: '履歴を閉じる', en: 'Close log' },
-  you: { ja: 'あなた', en: 'You' },
-  sayo: { ja: 'サヨ', en: 'Sayo' },
   thinking: { ja: '（棚の前で、少し考えています……）', en: '(Thinking in front of the shelf…)' },
   open: {
     post: { ja: 'ですね。……少しだけ、詳しくお話しします。', en: '— let me tell you a little more.' },

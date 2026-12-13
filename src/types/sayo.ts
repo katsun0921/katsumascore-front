@@ -42,6 +42,7 @@ export type SayoMoodChip = {
 /** 探した結果。source: 'tags'＝候補ボタン（LLMなし。成功ごとに1回数える）／'llm'＝自由入力 */
 export type SayoSearchResult = {
   source: 'tags' | 'llm';
+  status: SayoAnswerStatus;
   reply: string;
   articles: SayoArticle[];
   /** true なら結末に触れる返事。利用者が「表示する」を押すまで reply を伏せる（自由入力は /message の spoiler） */
@@ -62,6 +63,9 @@ export type SayoMessageStatus =
   | 'disabled'
   | 'error';
 
+/** 画面に回答を出せる status。検索結果でも使う */
+export type SayoAnswerStatus = Extract<SayoMessageStatus, 'ok' | 'no_match' | 'off_topic'>;
+
 /** 会話の返事（POST /api/chat/message） */
 export type SayoMessageResult = {
   status: SayoMessageStatus;
@@ -72,6 +76,18 @@ export type SayoMessageResult = {
   remaining?: number;
   /** サーバーが決めた表情。画面で推測しない */
   expression: SayoReplyExpression;
+};
+
+/** ノベル画面で表示した1往復。画面を開いている間だけメモリに持つ */
+export type SayoConversationTurn = {
+  sentAt: number;
+  question: string;
+  status: SayoMessageStatus;
+  spoiler: boolean;
+  hidden: boolean;
+  remaining: number;
+  reply: string;
+  articles: SayoArticle[];
 };
 
 /**

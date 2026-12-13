@@ -245,6 +245,7 @@ hooks / state 使用可。データ取得・整形を担当。
 | `SayoCardAction` | `components/features/sayo/SayoCardAction` | サヨ：カードの action スロットに渡す「要約」ボタン |
 | `SayoEntry` | `components/features/sayo/SayoEntry` | サヨ：入口（SayoAskBox を Provider につなぐ） |
 | `SayoSummaryModal` | `components/features/sayo/SayoSummaryModal` | サヨ：要約・探した結果のモーダル |
+| `SayoConversationLog` | `components/features/sayo/SayoConversationLog` | サヨ：ノベル画面で応答を受け取った往復を表示し、1件または全件をシート用・文でコピーする |
 | `SayoNovelStage` | `components/features/sayo/SayoNovelStage` | サヨ：「詳しく知りたい」で開くノベル風の画面 |
 | `SayoConsentModal` | `components/features/sayo/SayoConsentModal` | サヨ：はじめて使う人への利用規約の同意画面（`<details>` のパターン。規約を折りたたむ。`SayoProvider` の既定） |
 | `SayoConsentDialog` | `components/features/sayo/SayoConsentDialog` | サヨ：はじめて使う人への利用規約の同意画面（`<dialog>` のパターン。`showModal()` で開き、規約を全文表示） |
@@ -360,6 +361,8 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `homeStaticProps.ts` | ホームページ静的 props 生成 |
 | `sayoAssets.ts` | サヨの立ち絵・顔アイコンの場所 |
 | `api/sayoChat.ts` / `api/sayoChat.schema.ts` | サヨの本番クライアント（`createSayoChatClient` / `sayoChatClient`）。対象ページから ai-chat の `/api/chat/*` を呼び、zod で検証する |
+| `sayoConversation.ts` | ノベル画面の会話をシート用10列または文に整える。未開示のネタバレは履歴と同じ案内を使う |
+| `sayoInput.ts` | サヨの入力がUnicodeコードポイントで200文字を超えるか判定する |
 | `sayoChatError.ts` | サヨの取得の失敗（`SayoChatError`）と、失敗の種類の取り出し |
 | `sayoConsent.ts` | サヨの利用規約への同意を localStorage に保存・読み込み（規約の版だけを保存。使えないときはメモリ） |
 | `focusTrap.ts` | モーダル内に Tab のフォーカスを閉じ込める（サヨの要約モーダル・同意画面） |
@@ -432,7 +435,7 @@ WP API レスポンスから詳細ページ用データを組み立てる。
 | `wordpress.ts` | WordPress REST API・ACF フィールド型 |
 | `franchise.ts` | `Franchise` 関連型 |
 | `search.ts` | `SearchResult`, `SearchDimension` |
-| `sayo.ts` | `SayoSummary`, `SayoArticle`, `SayoSession`, `SayoClient` など（サヨUI） |
+| `sayo.ts` | `SayoSummary`, `SayoArticle`, `SayoSession`, `SayoClient`, `SayoConversationTurn` など（サヨUI） |
 | `devtools.ts` | `DevToolsPanelDef`（開発者ツールのパネル） |
 | `css.d.ts` | CSS Module 型定義 |
 
