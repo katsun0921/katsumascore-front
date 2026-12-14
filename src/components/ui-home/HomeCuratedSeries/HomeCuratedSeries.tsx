@@ -27,6 +27,7 @@ export const HomeCuratedSeries = ({
   seeAllLabel,
   workCountTemplate,
   items,
+  renderCardAction,
 }: HomeCuratedSeriesProps) => {
   if (items.length === 0) return null;
 
@@ -62,7 +63,7 @@ export const HomeCuratedSeries = ({
                 </p>
               </div>
             </div>
-            <HomeCardScrollList posts={item.posts} />
+            <HomeCardScrollList posts={item.posts} renderCardAction={renderCardAction} />
           </div>
         ))}
       </div>

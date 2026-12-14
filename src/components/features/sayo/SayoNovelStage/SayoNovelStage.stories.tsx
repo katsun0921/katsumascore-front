@@ -16,9 +16,7 @@ type Story = StoryObj<typeof meta>;
 export const Post: Story = {};
 
 /** 停止中：要約の読み上げまで。選択肢・入力の代わりに案内 */
-export const Paused: Story = {
-  args: { options: { status: { paused: true, message: '今月の会話の上限に達したため、サヨはお休み中です。', resumeAt: '2026-12-01T00:00:00+09:00' } } },
-};
+export const Paused: Story = { args: { paused: true } };
 
 /** 回数を使い切った */
 export const LimitReached: Story = { args: { options: { remaining: 0 } } };

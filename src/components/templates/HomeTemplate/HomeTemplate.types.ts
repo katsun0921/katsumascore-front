@@ -1,3 +1,8 @@
+import type { ComponentType } from 'react';
+import type { SayoCardActionProps } from '@/components/features/sayo/SayoCardAction';
+import type { SayoEntryProps } from '@/components/features/sayo/SayoEntry';
+import type { SayoGateProps } from '@/components/features/sayo/SayoGate';
+import type { SayoRootProps } from '@/components/features/sayo/SayoRoot';
 import type { Post } from '@/types/post';
 import type { HomeHeroProps } from '@/components/features/HomeHero';
 import type { VodFinderItem } from '@/components/ui-home/HomeVodFinder';
@@ -5,6 +10,14 @@ import type { ReleaseHighlightBlock } from '@/components/ui-home/HomeReleaseHigh
 import type { RecommendBlock } from '@/components/ui-home/HomeRecommend';
 import type { FeaturedItem } from '@/components/ui-home/HomeFeatured';
 import type { CuratedSeriesView } from '@/components/ui-home/HomeCuratedSeries';
+
+/** サヨの組み込み部品。Storybookでは描画位置を保ったままモックの状態に差し替える。 */
+export type HomeTemplateSayoComponents = {
+  Root: ComponentType<SayoRootProps>;
+  Gate: ComponentType<SayoGateProps>;
+  Entry: ComponentType<SayoEntryProps>;
+  CardAction: ComponentType<SayoCardActionProps>;
+};
 
 /**
  * TOP のキュレーション枠 1 ブロック（表示用に解決済み）。

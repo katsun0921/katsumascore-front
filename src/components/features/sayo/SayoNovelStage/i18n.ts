@@ -2,6 +2,7 @@ export const messages = {
   back: {
     post: { ja: '← 要約に戻る', en: '← Back to summary' },
     search: { ja: '← 結果に戻る', en: '← Back to results' },
+    list: { ja: '← 一覧に戻る', en: '← Back to list' },
   },
   title: {
     postPrefix: { ja: '『', en: '“' },
@@ -43,7 +44,7 @@ export const messages = {
   system: {
     error: { ja: '返事を受け取れませんでした。', en: 'Could not get a reply.' },
     retry: { ja: 'もう一度送る', en: 'Retry' },
-    session: { ja: '時間が経ったため、会話をやり直します。もう一度送ってください。', en: 'Your session expired. Please send again.' },
+    session: { ja: '会話を続けるには、参加URLをもう一度開いて「参加する」を押してください。', en: 'To continue, open your invitation link again and press “Join”.' },
     tooLong: { ja: '200文字までで入力してください。', en: 'Please keep it under 200 characters.' },
   },
   note: { ja: 'AIの回答です。ここから先の質問は1回ずつ数えます。個人情報は入力しないでください。', en: 'AI-generated. Each question counts once. Do not enter personal information.' },

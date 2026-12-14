@@ -92,6 +92,7 @@ const MovieIndexPage = ({
         <link rel='canonical' href={canonicalUrl} />
       </Head>
       <ListTemplate
+        sayoPostType='movie'
         categoryName={categoryName}
         categoryDescription={formatListPageCategoryDescription(categoryName, loc)}
         posts={posts}

@@ -10,7 +10,7 @@ export type SayoSearchResultsProps = {
   articles: SayoArticle[];
   /** tags＝候補ボタン（回数を減らさない）／llm＝自由入力 */
   source: 'tags' | 'llm';
-  onSummary: (articleId: number) => void;
+  onSummary?: (articleId: number) => void;
   className?: string;
 };
 
@@ -43,7 +43,7 @@ export const SayoSearchResults = ({ articles, source, onSummary, className }: Sa
               )}
             </div>
             <div className='sayoSearchResults__acts'>
-              <button type='button' onClick={() => onSummary(a.id)}>{t(messages, ['summary'], locale)}</button>
+              <button type='button' disabled={!onSummary} onClick={() => onSummary?.(a.id)}>{t(messages, ['summary'], locale)}</button>
               <Link href={a.href} locale={linkLocaleForHref(a.href)}>{t(messages, ['read'], locale)}</Link>
             </div>
           </li>

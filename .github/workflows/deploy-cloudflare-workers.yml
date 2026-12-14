@@ -14,6 +14,12 @@
 #   WP_BUILD_TOKEN — WAF除外用秘密ヘッダー。WAF変更後に登録するとWP取得失敗でビルド中断
 #   CLOUDFLARE_ACCOUNT_ID
 #
+# サヨ（AIチャット）の表示・停止（Repository variables。秘密ではないので Secrets にしない）:
+#   SAYO_ENABLED — `1` でサヨを出す。未設定・`1` 以外は出さない（サヨのコードを配信しない）
+#   SAYO_PAUSED  — `1` で会話（LLM）だけ止める
+#   ビルド時に NEXT_PUBLIC_SAYO_* として埋め込むので、切り替えたら workflow_dispatch でデプロイし直す。
+#   docs/develop/sayo_chat_spec.md §4.1
+#
 # 季節レビュー親スラッグ・カテゴリスラッグ・genre/vod の REST パスはコード固定（`src/config/wpContent.config.ts`）。
 #
 # Worker 上のシークレット（REVALIDATE_SECRET 等）は wrangler secret で登録済みのものが
@@ -78,6 +84,8 @@ jobs:
           NEXT_PUBLIC_WP_BASE_URL: ${{ secrets.NEXT_PUBLIC_WP_BASE_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SITE_NAME: ${{ secrets.NEXT_PUBLIC_SITE_NAME }}
+          NEXT_PUBLIC_SAYO_ENABLED: ${{ vars.SAYO_ENABLED }}
+          NEXT_PUBLIC_SAYO_PAUSED: ${{ vars.SAYO_PAUSED }}
         run: |
           if [ -z "$WP_BUILD_TOKEN" ]; then
             echo "::warning::WP_BUILD_TOKEN未設定: WP取得失敗時は従来どおりビルドを続行します。"

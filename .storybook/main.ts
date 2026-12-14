@@ -11,7 +11,7 @@ const srcDir = resolve(__dirname, '../src')
 const publicDir = resolve(__dirname, '../public')
 const assetsDir = resolve(__dirname, '../src/assets')
 const uiProposalsDir = resolve(__dirname, '../src/ui-proposals')
-const sassAdditionalData = `@use "${resolve(__dirname, '../src/styles/scss/global/variable/colors.scss')}" as *; @use "${resolve(__dirname, '../src/styles/scss/global/variable/fontWeight.scss')}" as *;`
+const sassAdditionalData = `@use "${resolve(__dirname, '../src/styles/scss/global/variable/colors.scss')}" as *; @use "${resolve(__dirname, '../src/styles/scss/global/variable/fontWeight.scss')}" as *; $load-sayo-styles-globally: true;`
 
 /** GitHub Pages などサブパス配信時は `STORYBOOK_BASE_PATH=/repo-name/` を CI で渡す */
 const storybookBase = process.env.STORYBOOK_BASE_PATH?.trim() || '/'
@@ -38,6 +38,7 @@ const config: StorybookConfig = {
     config.base = storybookBase
     config.plugins = [...(config.plugins ?? []), tailwindcss()]
     config.css = config.css ?? {}
+    config.css.postcss = { plugins: [] }
     config.css.preprocessorOptions = config.css.preprocessorOptions ?? {}
     config.css.preprocessorOptions.scss = {
       ...(config.css.preprocessorOptions.scss ?? {}),

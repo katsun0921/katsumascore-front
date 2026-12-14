@@ -22,4 +22,4 @@ export const Search: Story = { args: { initial: { searchChip: '怖すぎない�
 export const NoMatch: Story = { args: { view: 'list', initial: { searchChip: '少しずつ観たい' } } };
 
 /** 停止中でも要約は読める */
-export const Paused: Story = { args: { options: { status: { paused: true } } } };
+export const Paused: Story = { args: { paused: true } };

@@ -3,16 +3,11 @@
  * ai-chat・WordPress の応答は libs 側で zod 検証してからこの形にする。
  */
 
-/** 立ち絵の表情。API は返さないためフロントで決める */
+/** 立ち絵の表情。`thinking`（待ち表示）だけ画面で決め、それ以外は /message の `expression` を使う */
 export type SayoExpression = 'default' | 'thinking' | 'recommend' | 'sorry' | 'secret';
 
-/** WordPress /v1/sayo-chat-status（Next の /api/sayo-chat-status 経由） */
-export type SayoStatus = {
-  visible: boolean;
-  paused: boolean;
-  message: string | null;
-  resumeAt: string | null;
-};
+/** ai-chat が返す表情（`MessageResponse.expression`）。`thinking` は含まない */
+export type SayoReplyExpression = Exclude<SayoExpression, 'thinking'>;
 
 /** サヨが示す記事（ai-chat の ArticleCard を正規化したもの） */
 export type SayoArticle = {
@@ -27,7 +22,7 @@ export type SayoArticle = {
   moodTags: string[];
 };
 
-/** 承認済み要約（GET /api/chat/articles/{id}/summary） */
+/** 承認済み要約（POST /api/chat/articles/{id}/summary） */
 export type SayoSummary = {
   articleId: number;
   lead: string;
@@ -44,19 +39,23 @@ export type SayoMoodChip = {
   label: string;
 };
 
-/** 探した結果。source: 'tags'＝候補ボタン（回数を減らさない）／'llm'＝自由入力 */
+/** 探した結果。source: 'tags'＝候補ボタン（LLMなし。成功ごとに1回数える）／'llm'＝自由入力 */
 export type SayoSearchResult = {
   source: 'tags' | 'llm';
   reply: string;
   articles: SayoArticle[];
+  /** true なら結末に触れる返事。利用者が「表示する」を押すまで reply を伏せる（自由入力は /message の spoiler） */
+  spoiler: boolean;
   remaining?: number;
 };
 
 /** ai-chat /message の status（schema/message の列挙に合わせる） */
 export type SayoMessageStatus =
   | 'ok'
+  | 'off_topic'
   | 'no_match'
   | 'too_long'
+  | 'invalid_avatar'
   | 'limit_user'
   | 'limit_global'
   | 'session_expired'
@@ -69,18 +68,42 @@ export type SayoMessageResult = {
   reply: string;
   articles: SayoArticle[];
   spoiler: boolean;
-  remaining: number;
+  /** 取得後の残り回数。失敗などで分からないときは未指定（いまの表示を変えない） */
+  remaining?: number;
+  /** サーバーが決めた表情。画面で推測しない */
+  expression: SayoReplyExpression;
 };
+
+/**
+ * 参加状態（GET /api/chat/session）。回数を数えず、書き込まない。
+ * 参加していない理由（Cookie無し・期限切れ・改ざんなど）は区別しない
+ */
+export type SayoSession = { joined: false } | { joined: true; remaining: number };
 
 /**
  * サヨの取得関数のまとめ。本番は libs/api の実装、Storybook は features/sayo/mocks の架空実装を渡す。
  * components から直接 fetch しないための境界。
  */
 export type SayoClient = {
-  getStatus: (lang: 'ja' | 'en') => Promise<SayoStatus>;
   getHealth: () => Promise<{ enabled: boolean }>;
+  /** 参加済みかを確かめる。失敗（通信・503）は呼び出し側で「参加していない」として扱う */
+  getSession: () => Promise<SayoSession>;
+  /** 失敗時は SayoChatError（libs/sayoChatError）を投げる。searchByMood・searchFree も同じ */
   getSummary: (articleId: number) => Promise<SayoSummary>;
   searchByMood: (chip: SayoMoodChip, category?: string) => Promise<SayoSearchResult>;
-  searchFree: (query: string, category?: string) => Promise<SayoSearchResult>;
+  /** すべての記事から探す。ai-chat の /message にカテゴリの絞り込みが無いため、カテゴリは受け取らない */
+  searchFree: (query: string) => Promise<SayoSearchResult>;
+  /** 失敗も status で返す（投げない） */
   sendMessage: (req: { message: string; articleId?: number }) => Promise<SayoMessageResult>;
+};
+
+/**
+ * はじめて使う人への利用規約の同意画面が受け取る props。
+ * パターン（SayoConsentModal＝<details>／SayoConsentDialog＝<dialog>）が違っても同じ形にし、SayoProvider から差し替えられるようにする
+ */
+export type SayoConsentScreenProps = {
+  /** チェックを入れて「同意して始める」を押したとき */
+  onAgree: () => void;
+  /** 「今はやめる」・✕・Esc・背景のクリック */
+  onCancel: () => void;
 };
