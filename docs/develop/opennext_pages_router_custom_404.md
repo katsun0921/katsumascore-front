@@ -393,3 +393,18 @@ Node更新と同じブランチで、開いていた依存更新PRをまとめ�
   - HTTPステータスとcontent-typeは24件すべてmainと一致した。本文サイズの違いは、`/ja` がビルドIDとヒーロー欄の記事の並び（ビルドごとに入れ替わる）、`/api/high-score` が呼び出しごとにランダムな内容になることによるもので、更新による差ではない。
   - 存在しない動的ルート（`/ja/vod/<存在しないslug>` など）は、mainと同じくHTTP 404で、本文は `This page could not be found` だけ（28バイト、content-typeなし）。この文書冒頭の未解決の問題で、今回の更新では改善も悪化もしていない。`/ja/404` はカスタム404を表示する。
 - 実WPのデータでの確認と、本番Workersでの確認は未実施。マージ後の日次デプロイでは、既存の「本番の日本語トップが HTTP 200 を返すことを確認」ステップが `/ja` を検査する。
+
+## 2026-12-17 Next.js 16.5.2 と OpenNext 1.21.1 での再発確認
+
+- 12月15日の Next.js セキュリティ更新に合わせて、Next.js と `@next/eslint-plugin-next` を 16.5.2、`@opennextjs/cloudflare` を 1.21.1、Wrangler を 4.160.1 に固定した。npm レジストリから4パッケージを取得でき、OpenNext の peer 要件（Next.js `>=15.5.31 <16 || >=16.5.2`、Wrangler `^4.160.1`）を満たした。Node.js 24.24.0 / npm 11.21.3 でロックファイルを再生成し、`npm ci --engine-strict` が成功した。この4パッケージに伴う推移依存の更新もロックファイルに含む。[Next.js 16.5.2](https://github.com/vercel/next.js/releases/tag/v16.5.2)・[OpenNext 1.21.1 の変更](https://github.com/opennextjs/opennextjs-cloudflare/pull/1560)・[PR #343](https://github.com/katsun0921/katsumascore-front/pull/343)
+- 型チェック、ESLint（エラー0・警告311）、Stylelint、SSG 69件、WPスキーマ5件、ESLint設定9件、WP生成型の差分チェック、Storybookビルドが成功した。ロックファイル更新後の GitHub Actions でも UI Test と実 WordPress を使った URL Leak Check が成功した。PR #342 は Next.js 16.5.1 と OpenNext `^1.21.0` を含み、更新対象が重複する。[PR #342](https://github.com/katsun0921/katsumascore-front/pull/342)
+- モック WordPress で OpenNext ビルドが成功し、詳細31件と `.open-next/worker.js` を生成した。ローカルの workerd で日英トップ・一覧・記事、固定ページ、季節レビュー、VOD、API、画像、sitemap、リダイレクト、404 を含む25件の HTTP 応答を確認し、500はなかった。画像プロキシは原画像と `w=128` の縮小画像を返した。日本語トップと記事の再アクセスは `x-nextjs-cache: HIT` だった。日本語トップの ISR は期限切れ後に `STALE` を返し、次のリクエストで `HIT` に戻った。更新後の `s-maxage` は299秒だった。
+- OpenNext 1.21.1 が取り込む `@opennextjs/aws` 4.3.1 には Pages Router の `notFound: true` でカスタム404を返す修正がある。存在しない記事・VOD で HTTP 404 とカスタム HTML を確認した。12月7日に発生した `functions-config-manifest.json` の動的読み込みによる HTTP 500 は、今回のローカルと Cloudflare の検証で再発しなかった。[旧障害の上流 Issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530)・[OpenNext リリース](https://github.com/opennextjs/opennextjs-cloudflare/releases)
+- ローカルの `.env.local` を読んだ成果物には、そのファイルの秘密値が OpenNext の生成モジュールに含まれていた。ステージング用には追跡ファイルだけを展開した一時ディレクトリでモックビルドをやり直し、秘密値が含まれないことを検査してから、本番と別の一時 Worker・R2・Durable Object に配置した。R2 に事前生成キャッシュ84件を投入し、24件の HTTP 応答で500がないこと、動的ルートのカスタム404、トップと記事のキャッシュ HIT を確認した。一時 Worker と R2 バケットは検証後に削除した。
+- ステージングはモック WordPress を使用した。本番デプロイ後は既存の Actions が `/ja` の HTTP 200 を確認する。障害時は Cloudflare の Deployments で直前の正常バージョンに戻し、`/ja` と記事の応答を確認する。日次ビルドで同じ更新が再び配信されないよう、原因のコミットを差し戻す。[Cloudflare のロールバック手順](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+
+## 2026-12-17 PR #342 の依存関係の競合解消と npm 監査
+
+- `main` の Next.js 16.5.2、`@next/eslint-plugin-next` 16.5.2、OpenNext Cloudflare 1.21.1 と、PR の Storybook 11.0.5、Playwright 1.66.0、tsx 4.23.16 を取り込んで、Node.js 24.24.0 / npm 11.21.3 でロックファイルを再生成した。[PR #342](https://github.com/katsun0921/katsumascore-front/pull/342)
+- `npm audit` は当初10件を報告し、`npm audit fix` で minimatch と semver の2件が解消した。Wrangler を 4.160.1 から 4.174.0 に更新すると、OpenNext の peer 要件（`^4.160.1`）を満たした状態で Miniflare 経由の ws が 8.23.1 になった。さらに、`@node-minify/terser@10.5.0` が固定する Terser を 5.51.4、通常の更新で残った ESLint 経由の cross-spawn を 7.1.1 に、依存元を限定した `overrides` で更新した。最終監査は0件だった。[ws](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) ・ [Terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) ・ [cross-spawn](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+- モック WordPress で OpenNext ビルドが成功し、詳細31件と `.open-next/worker.js` を生成した。ローカル R2 の事前生成キャッシュ84件を投入し、日英トップ、記事、VOD、API、sitemap の6経路で HTTP 200、存在しない記事でカスタムページ付きの HTTP 404 を確認した。キャッシュ投入時に作業用 Worker の `DOQueueHandler` に関する既知の警告が出た。アプリの生成 Worker は `DOQueueHandler` をエクスポートしている。
