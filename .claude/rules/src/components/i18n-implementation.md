@@ -4,97 +4,52 @@ paths:
   - src/i18n/**
 ---
 
-# i18n 実装ルール
+# i18n の実装
 
-## 原則
+方針（フェーズ1：コンポーネント単位で運用し、共通化は重複を観測してから）は、ルートの `AGENTS.md`「i18n」にある。ここには書き方を置く。
 
-- 設計しすぎない。実際の使用頻度から最適化する
-- 初期はコンポーネント単位で分散し、問題を観測してから共通化する
+## 置き場所
 
-## フェーズ構成
-
-| フェーズ | 状態 | 内容 |
-|----------|------|------|
-| 1（現行） | 運用中 | コンポーネント単位のi18n |
-| 2 | 将来 | 頻出語の検知・警告 |
-| 3 | 将来 | global i18nへ昇格（Design Token化） |
-| 4 | 将来 | `/src/i18n/messages.ts` に統合 |
-
-## フェーズ1ルール（厳守）
-
-- i18nは各コンポーネント内に閉じる
-- messagesはコンポーネント配下の `i18n.ts` に定義する
-- keyはUI構造ベースで命名する（意味ベース禁止）
-- path配列でアクセスする（string直書き禁止）
-
-```ts
-// ✅ 正しい
-const label = t(messages, ['header', 'search'], locale)
-
-// ❌ 禁止
-const label = "検索"
-```
-
-## 実装構成
-
-```
-src/i18n/
-├── t.ts          — t(messages, path[], locale) 関数。missing時にconsole.warn
-└── provider.tsx  — I18nProvider + useLocale() hook
-
-components/Header/
-└── i18n.ts       — コンポーネントローカルのメッセージ定義
-```
+- コンポーネントの文言：そのコンポーネントのディレクトリの `i18n.ts`。
+- ページ（`src/pages/`）の `<title>` や見出し：`src/i18n/<page>PageMessages.ts`（例：`topPageMessages.ts`）。pages にはコンポーネントのディレクトリが無いため。
+- `src/i18n/t.ts` が取り出し関数 `t`、`src/i18n/provider.tsx` が `I18nProvider` と `useLocale()` を持つ。
 
 ## i18n.ts の書き方
 
 ```ts
 export const messages = {
-  logo: {
-    alt: { ja: 'KatsumaScore', en: 'KatsumaScore' },
-  },
   cta: {
     watch: { ja: '動画配信を探す', en: 'Find Streaming' },
   },
-} as const
+} as const;
 ```
 
-- `as const` 必須
-- keyはUI構造ベース（`logo.alt`、`cta.watch` など）
-- ja / enの両キー必須
+- `as const` を付ける。キーのパスが型で補完・検査されるため。
+- すべての末端に `ja` と `en` を両方書く。
+- キーは意味ではなく、UIの構造で付ける（`logo.alt`、`cta.watch`）。
 
-## コンポーネントでの使い方
+## 使い方
 
 ```tsx
-import { useLocale } from '@/i18n/provider'
-import { t } from '@/i18n/t'
-import { messages } from './i18n'
+import { useLocale } from '@/i18n/provider';
+import { t } from '@/i18n/t';
+import { messages } from './i18n';
 
-const locale = useLocale()
-const label = t(messages, ['cta', 'watch'], locale)
+const locale = useLocale();
+const label = t(messages, ['cta', 'watch'], locale);
 ```
 
-## ESLintルール
+キーが見つからないと、`t` が `console.warn('[i18n] Missing key: ...')` を出す。
 
-`katsumascore-ui/no-hardcoded-i18n` — 日本語・英語単語のハードコードを検出（現在: `warn`）
+## ハードコードの検出
 
-- 将来的に `error` へ昇格する
-- 例外はコメントで個別に許可する:
+ESLint `katsumascore-ui/no-hardcoded-i18n` が、日本語・英語の文言の直書きを警告する（今は `warn`。将来 `error` にする予定）。`i18n*.ts` は対象外。どうしても直書きが必要な行は、理由を添えて個別に外す。
 
 ```ts
-// eslint-disable-next-line katsumascore-ui/no-hardcoded-i18n
-const label = "OK"
+// eslint-disable-next-line katsumascore-ui/no-hardcoded-i18n -- ブランド名で翻訳しない
+const label = 'KatsumaScore';
 ```
 
-## Storybook検証
+## Storybookでの確認
 
-- `I18nProvider` は `.storybook/preview.ts` のdecoratorで全Storyに適用済み
-- toolbar（globeアイコン）でja / enをリアルタイム切替可能
-- 翻訳漏れは `console.warn` で検知する
-- locale固定のStoryは `globals: { locale: 'en' }` で指定する
-
-```ts
-export const English: Story = {
-  globals: { locale: 'en' },
-}
-```
+全Storyに `I18nProvider` が適用されている。ツールバーの地球儀アイコンで言語を切り替えられる。言語を固定するStoryは `globals: { locale: 'en' }` を指定する。

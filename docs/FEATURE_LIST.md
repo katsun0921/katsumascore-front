@@ -81,8 +81,8 @@
 | ルート | ファイル | レンダリング | 説明 |
 |--------|----------|------------|------|
 | `/vod` | `pages/vod/index.tsx` | ISR | VOD サービス一覧 |
-| `/vod/[slug]` | `pages/vod/[slug]/index.tsx` | SSR | VOD サービス詳細（在庫リアルタイム取得） |
-| `/vod/[slug]/page/[page]` | `pages/vod/[slug]/page/[page].tsx` | SSR | VOD 配信記事ページング |
+| `/vod/[slug]` | `pages/vod/[slug]/index.tsx` | ISR | VOD サービス別の記事一覧 1ページ目（`revalidate: REVALIDATE_DAILY`。各サービスの初回アクセス時に生成） |
+| `/vod/[slug]/page/[page]` | `pages/vod/[slug]/page/[page].tsx` | ISR | VOD サービス別の記事一覧 2ページ目以降（公開URLは `?page=N`。middleware で rewrite） |
 | `/vod-release` | `pages/vod-release/index.tsx` | ISR | VOD配信情報（週次まとめ記事）アーカイブ |
 | `/vod-release/[slug]` | `pages/vod-release/[slug].tsx` | SSG | VOD配信情報 詳細（Article / BreadcrumbList JSON-LD 出力） |
 | `/theater-release` | `pages/theater-release/index.tsx` | ISR | 劇場公開情報（週次まとめ記事）アーカイブ |
