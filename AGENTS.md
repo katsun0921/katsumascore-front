@@ -160,6 +160,14 @@ Claude Codeは、扱うファイルに当てはまる `.claude/rules/` のファ
 - `src/**` のスタイル：[`styling.md`](.claude/rules/styling.md)
 - `.storybook/**`：[`storybook.md`](.claude/rules/storybook.md)
 
+## 権限（.claude/settings.json）
+
+一度間違えると戻せない操作は、`.claude/settings.json` の deny ルールで止めている。秘密値のファイルを読む、未コミットの変更を消すgit操作、force push、PRのマージ、`wrangler secret put` / `delete`が対象。deny ルールはauto modeの判定より先に効き、会話が圧縮されても消えないため。
+
+- deny に足すのは、取り消せない操作だけにする。コードの誤りのように戻せるものは足さない。
+- Bashのルールはコマンドの文字列しか見ないので、別の書き方なら通る。ルールがあっても、このファイルの禁止事項は守る。
+- 承認で増えた allow ルールは、各自の `.claude/settings.local.json`（git管理外）に置き、リポジトリに入れない。具体的な allow ルールはauto modeの判定を素通りさせるため。
+
 ## コンテキスト圧縮時に残す情報
 
 - 変更したファイルの一覧
