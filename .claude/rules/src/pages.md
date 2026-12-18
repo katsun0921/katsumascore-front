@@ -5,98 +5,47 @@ paths:
 
 # src/pages/
 
-Next.js 15 Pages Router のページファイルを管理するディレクトリ。
+Pages Routerを使う。App Routerには移さない。ページごとのレンダリング方式は、ルートの `AGENTS.md`「レンダリング方式」にある。
 
-## スタイリングルール
+## 書き方
 
-- **Tailwind CSS v4 のみ使用**（SCSS・インラインスタイル禁止）
-- `className` 結合は `clsx` を使用: `import clsx from 'clsx'`
-- App Router は使用しない。Pages Router を維持する
+- スタイルはTailwindだけで書く（SCSS・インラインスタイルは使わない）。`className` の結合には `clsx` を使う。
+- コンポーネントはそのままimportして並べ、ページ側ではTailwindで配置だけを決める。
+- データは `src/libs/api/wordpress` の関数で取得する。リクエストには、クライアントが `_embed` と `acf_format=standard` を自動で付ける。
 
-## ファイル構成
+## URLと言語
 
-| ファイル | 役割 | 対応WPテンプレート |
-|---|---|---|
-| `_app.tsx` | フォント・グローバルCSS設定 | - |
-| `index.tsx` | 記事一覧（トップ） | index.php / page-home.php |
-| `404.tsx` | 404エラーページ | 404.php |
-| `search.tsx` | 検索結果 | search.php |
-| `featured.tsx` | 特集記事 | page-featured-article.php |
-| `seasonal.tsx` | 季節アニメレビュー | page-seasonal-anime-and-dramas-reviews.php |
-| `movie/[slug].tsx` / `anime/[slug].tsx` / `drama/[slug].tsx` | 記事詳細 | single.php |
-| `movie/index.tsx` / `anime/index.tsx` / `drama/index.tsx` | 記事種別アーカイブ | archive.php |
-| `server-sitemap.xml.tsx` | WPデータ入り sitemap（SSR） | - |
-| `api/vod.ts` | VOD在庫API（SSR） | - |
-| `api/revalidate.ts` | ISR再検証 | - |
+- 言語は `useRouter().locale`（`ja` | `en`）で取る。正規URLは `/ja/...` / `/en/...` で、接頭辞が無いURLは `src/middleware.ts` が `/ja/...` へ転送する。
+- URLは `src/libs/route.ts` のヘルパーで組み立て、パスを直書きしない。過去に `/posts/{slug}` の直書きが原因で、全記事が404になった。
 
-## データ取得
+## 一覧のページ送り
 
-- `getServerSideProps` でWP REST APIから取得
-- ベースURL: `process.env.WP_API_URL`
-- 全リクエストに `_embed&acf_format=standard` を付与（ACF＋アイキャッチ取得）
-- 記事の言語は **ACF `lang`（`ja` / `en`）** を正とする。一覧は `normalizePosts` で ACF 由来の言語にフィルタする
+ページ送りは `?p=N` で表し、`/p/N` を使わない。両方が200を返すとSearch Consoleで別ページとして扱われ、重複コンテンツになる。実際に genre / tag で起きた。
 
-## 多言語
-
-- `useRouter().locale` で言語取得（`ja` | `en`）
-- 正規URLは `/ja/...` / `/en/...`（接頭辞なしは `/ja/...` へリダイレクトされる）
-- 記事URL例: `/ja/movie/{slug}` / `/en/movie/{slug}`
-
-## 一覧ページのページネーション（必須）
-
-**ページ切り替えはクエリパラメータ `?p=N` を使う。パスセグメント（`/p/N`）で表現しない。**
-
-```
-✅ /ja/genre/drama?p=2
-❌ /ja/genre/drama/p/2
-```
-
-理由: `/p/N` と `?p=N` の両方が 200 を返すと Search Console で別ページとして扱われ、重複コンテンツになる。実際に `genre` / `tag` で発生した。
-
-| 項目 | ルール |
+| 項目 | 決まり |
 |---|---|
 | 1ページ目 | パラメータを付けない（`/ja/genre/drama`） |
 | 2ページ目以降 | `?p=N`（`/ja/genre/drama?p=2`） |
-| canonical | 自己参照。`?p=2` のページは `?p=2` を指す |
-| 旧 `/p/N` 形式 | `next.config.ts` の `redirects()` で恒久リダイレクト |
-| sitemap | 1ページ目のみ列挙する。`?p=N` は載せない |
+| canonical | 自己参照（`?p=2` のページは `?p=2` を指す） |
+| 旧 `/p/N` 形式 | 301で `?p=N` に寄せる |
+| sitemap | 1ページ目だけを載せる |
 
-### 実装方法
+- 一覧はSSGで、`getStaticProps` からクエリを読めない。そのため `src/middleware.ts` が `?p=N`（N≧2）を、URLはそのままで内部の `/p/N` ルートへrewriteする。
+- i18nが有効だと、`/ja/genre/foo` でも middleware に渡る `pathname` が `/genre/foo` になることがある。接頭辞のある形と無い形の両方を受け、`nextUrl.locale` で補う。これを怠るとrewriteが効かず、常に1ページ目が表示される。
+- `movie` / `anime` / `drama` / `vod` は、先に `?page=N`（`/page/N` へrewrite）で実装されている。新しい一覧は `?p=N` にそろえる。
 
-一覧ページは SSG のため `getStaticProps` からクエリを読めない。`middleware.ts` で `?p=N`（N≧2）を内部的に `/p/N` ルートへ **rewrite** する（URL は `?p=N` のまま）。
+## sitemap
 
-```ts
-// middleware.ts
-const url = request.nextUrl.clone();
-url.pathname = `/${locale}/${taxonomy}/${slug}/p/${pageNum}`;
-url.searchParams.delete('p');
-return NextResponse.rewrite(url);
-```
+新しいURLのルート（taxonomy・タグ・CPTなど）を追加したら、同じコミットで `src/pages/server-sitemap.xml.tsx` にも追加する。載せ忘れると検索エンジンに見つけてもらえないため。
 
-> **注意:** i18n 有効時、`/ja/genre/foo` でも middleware に渡る `pathname` は `/genre/foo` になることがある。接頭辞あり・なしの両方を受け、`nextUrl.locale` で補完すること。これを怠ると rewrite が効かず常に1ページ目が表示される。
-
-### 例外: `movie` / `anime` / `drama` / `vod`
-
-これらは `/page/N` 形式（`?page=N` を rewrite）で先に実装されている。**新規の一覧ページは `?p=N` に統一する。**
-
-## StorybookコンポーネントのNext.jsページへの配置
-
-Score・VodBadge・PostCard 等のStorybookコンポーネントはそのままimportして配置する。
-ページ側でSCSSを書かず、Tailwindでレイアウトのみ制御する。
-
-## sitemap 更新ルール（必須）
-
-**taxonomy・タグ・カスタム投稿タイプ（CPT）等で新しい URL ルートを追加したら、必ず同じコミット内で `server-sitemap.xml.tsx` に URL を追加する。**
-
-| 追加した URL の種類 | sitemap への追加方法 |
+| 追加したURL | sitemapへの載せ方 |
 |---|---|
-| 記事種別（movie / anime / drama 等の CPT・カテゴリ） | `mapWPPostToPost` の `slug`（ロケール込みフルパス）＋ `getPostTypeArchivePath` で一覧ページも追加 |
-| taxonomy アーカイブ（genre / tag / franchise 等） | ターム列挙 API（`getGenres` / `getTags` / `getAllFranchiseSlugs` 等）× `getTaxonomyUrl` |
-| エンティティページ（person / actor / company 等） | 全件列挙 API × `getEntityUrl` |
-| VOD アーカイブ | `VOD_ARCHIVE_PATH_SLUGS` × `getVodArchivePath` |
-| 固定ページ | `staticPaths` に追加 |
+| 記事種別（movie / anime / drama などのCPT・カテゴリ） | `mapWPPostToPost` の `slug`（ロケール込みのフルパス）と、`getPostTypeArchivePath` の一覧ページ |
+| taxonomyのアーカイブ（genre / tag / franchise など） | タームを全件取るAPI（`getGenres` / `getTags` / `getAllFranchiseSlugs` など）× `getTaxonomyUrl` |
+| エンティティのページ（person / actor / company など） | 全件を取るAPI × `getEntityUrl` |
+| VODのアーカイブ | `VOD_ARCHIVE_PATH_SLUGS` × `getVodArchivePath` |
+| 固定ページ | `staticPaths` に追加する |
 
-- URL は `src/libs/route.ts` のヘルパーで組み立てる。**パスのハードコード禁止**（過去に `/posts/{slug}` のハードコードが全記事404の原因になった）
-- ja / en 両ロケールの URL を列挙する。ただし記事詳細は ACF `lang` に基づき自言語の URL 1本のみ
-- ターム全件を列挙する API が無い場合は先に endpoints へ追加する（company が未対応の前例あり）
-- 検証: `curl http://localhost:3000/server-sitemap.xml` で新 URL が含まれ、XML が valid であることを確認する
+- ja / en の両方のURLを載せる。ただし記事詳細は、ACF `lang` に合う言語のURLを1本だけ載せる。
+- タームを全件取るAPIが無ければ、先に `src/libs/api/wordpress/endpoints` に追加する（company で未対応だった前例がある）。
+- 確認：`curl http://localhost:3000/server-sitemap.xml` で、新しいURLが含まれ、XMLとして正しいことを確かめる。

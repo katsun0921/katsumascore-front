@@ -3,93 +3,17 @@ paths:
   - src/components/**
 ---
 
-# ■ Config 設計ルール
+# config ファイル
 
-## ■ 目的
-- UIをロジックから分離する
-- データを宣言的に管理する
-- Storybookと実装の再現性を担保する
+UIで使うデータ（そのコンポーネント固有の見出し・文章・表示項目など）を、ロジックから分けて宣言的に置く。Storybookと実装で同じデータを使えるようにするため。i18n との使い分けは [`i18n.md`](i18n.md) を見る。
 
----
+## 置き場所と名前
 
-## ■ スコープ別ルール
+- そのコンポーネント専用のデータは、コンポーネントのディレクトリに `ComponentName.config.ts` として置く（例：`ui-section/StreamingVod/StreamingVod.config.ts`）。
+- UIに依存しない、プロジェクト共通のデータは `src/config/` に、ドメイン名で `<domain>.config.ts` として置く（例：`vod.config.ts`、`revalidate.config.ts`）。
+- `config.ts`・`data.ts`・`constants.ts` のような、持ち主や意味が分からない名前にしない。
 
-### ■ ローカル（コンポーネント専用）
+## 書き方
 
-```
-ui-section/
-  ComponentName/
-    ComponentName.tsx
-    ComponentName.config.ts
-    index.ts
-```
-
-### ■ ルール
-- configはコンポーネントディレクトリ内に置く
-- ファイル名は必ず `ComponentName.config.ts`
-- そのコンポーネント専用データのみを持つ
-
----
-
-### ■ グローバル（プロジェクト共通）
-
-```
-config/
-  site.config.ts
-  theme.config.ts
-  ad.config.ts
-```
-
-### ■ ルール
-- ドメイン単位で命名する（例：site / theme / ad）
-- UIに依存しないデータのみを持つ
-
----
-
-## ■ 禁止事項（重要）
-
-```
-config.ts        ← スコープ不明
-data.ts          ← 意味が曖昧
-constants.ts     ← 責務が違う
-```
-
-- 抽象的なファイル名は禁止
-- configは必ず「所有者」を明示する
-
----
-
-## ■ 設計原則
-
-> configは「データ」  
-> ui-sectionは「表現」  
-> featuresは「ロジック」
-
----
-
-## ■ 補足（必要な場合のみ）
-
-### ■ 型を同居させる
-
-```ts
-export type ComponentConfig = {
-  title: string
-}
-
-export const componentConfig: ComponentConfig = {
-  title: ""
-}
-```
-
-### ■ Adapterで外部データを変換
-
-```ts
-export const toComponentConfig = (data) => {
-  return {
-    title: data.title
-  }
-}
-```
-
-- WP / API構造を直接UIに渡さない
-- 必ずUI用のconfigに変換する
+- 型は同じファイルに置き、データに型を付ける（例：`Record<StreamingVodLocale, StreamingVodMessages>`）。
+- WordPressやAPIのデータ構造をそのままUIに渡さない。変換が必要なら、型付きの変換関数を書いてUI用の形にする。

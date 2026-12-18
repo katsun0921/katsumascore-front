@@ -1,7 +1,7 @@
 /**
  * Rule: no-unsupported-font-weight
  *
- * font-weight は 400 / 500 / 700 の3段階に統一する（AGENTS.md「font-weight は3段階」）。
+ * font-weight は 400 / 500 / 700 の3段階に統一する（AGENTS.md「スタイリング」）。
  * 見出しの Kaisei Tokumin は 400 / 700 しか読み込まないため、600 や 900 は 700 で表示される。
  * 本文・UI の Noto Sans JP / Inter は可変フォントなので指定どおりの太さになり、書体ごとに見た目がずれる。
  * これを防ぐため、3段階以外の指定を禁止する。SCSS 側は stylelint の

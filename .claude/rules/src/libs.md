@@ -5,51 +5,15 @@ paths:
 
 # src/libs/
 
-ユーティリティ関数・APIクライアントを管理するディレクトリ。
+WordPressのAPIクライアント、データの正規化、ページ用のデータ読み込み、クライアント側のカスタムhookなどを置く。ファイルや関数の一覧は書かない。各ファイルのJSDocを見る。
 
-## 関数・メソッドの説明コメント（必須）
+## 説明コメント
 
-ルート `AGENTS.md` の「src/libs のドキュメント」に従う。本ディレクトリの `.ts` では、**エクスポート関数・クラスメソッド・意味のあるローカル関数**のそれぞれの直前に、日本語の JSDoc（`/** */` 推奨）で説明を書く。型・定数のみのファイルは対象外。
+ルートの `AGENTS.md`「コード内ドキュメント（コメント・JSDoc）」に従う。このディレクトリでは特に、`export` する関数、クラスのメソッド、他から参照されるローカル関数の直前に、日本語のJSDocを書く。ページやコンポーネントから呼ばれ、戻り値の `null` や空配列の意味を呼び出し側が知る必要があるため。型・定数だけのファイルは対象外。
 
-## ファイル構成
+## WordPress APIクライアント
 
-| ファイル | 役割 |
-|---|---|
-| `wordpress.ts` | WP REST API クライアント |
-| `ranking.ts` | スコアランク変換関数（1〜5 → SS/S/A/B/C） |
-| `i18n.ts` | 多言語ヘルパー関数 |
-| `vod.ts` | VOD サービス定義（`VOD_CONFIG`）の後方互換エクスポートと派生マップ（`VOD_COLOR_VAR` / `VOD_BORDER_CLASS`）。マスターは `@/config/vod.config` |
-| `seasonalReviewParent.ts` | 季節レビュー親固定ページをスラッグから ID に解決（移行前の固定ページ用） |
-| `seasonalReview.ts` | 季節まとめ（`seasonal_review` CPT）の正規化・並び替え |
-
-## wordpress.ts の関数一覧
-
-- `getPosts(params?)` — 記事一覧取得
-- `getPostBySlug(slug, lang?)` — スラッグで記事取得
-- `getCategories(lang?)` — カテゴリー一覧取得
-- `getCategoriesForArchiveResolve(locale?)` — `lang` 付きが空のとき `lang` 無しで再取得（アーカイブ用）
-- `getPostsByCategory(categoryId, lang?)` — カテゴリー別記事取得
-- `getRelatedPosts(ids)` — 関連記事取得
-- `searchPosts(query, lang?)` — 記事検索
-
-共通仕様:
-- ベースURL: `process.env.WP_API_URL`
-- 全リクエストに `_embed&acf_format=standard` を付与
-- エラー時は `null` を返す（`try/catch`）
-- 記事の言語は **ACF `lang`** を正とする。一覧は `normalizePosts` で `m.lang` によりフィルタする
-
-## ranking.ts の仕様
-
-`inc/get-ranking-icon.php` の `get_ranking_icon()` をTypeScriptに移植したもの。
-
-```ts
-export function getScoreRank(score: 1 | 2 | 3 | 4 | 5): 'SS' | 'S' | 'A' | 'B' | 'C'
-```
-
-| スコア | ランク |
-|---|---|
-| 5 | SS |
-| 4 | S |
-| 3 | A |
-| 2 | B |
-| 1 | C |
+- `src/libs/api/wordpress/client.ts` が、`WP_API_URL` からOpenAPIのクライアントを作る。`WP_API_URL` が無効なら `null` になるので、呼び出し側はその場合を扱う。
+- リクエストには `_embed` と `acf_format=standard` を既定で付ける（ACFとアイキャッチ画像を一度に取るため）。
+- 記事の言語はACF `lang` を正とし、一覧は正規化のあとの `m.lang` で絞り込む。詳しくはルートの `AGENTS.md`「データとWordPress」を見る。
+- VODサービスの定義の正は `src/config/vod.config.ts`。`src/libs/vod.ts` は後方互換のための再exportと、そこから作る対応表だけを持つ。

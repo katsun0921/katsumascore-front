@@ -9,7 +9,7 @@
  *   3. max-width media queries in className strings (SP-first: min-width only)
  *      — Tailwind の max-* 接頭辞（max-md: など）と `max-width` の直書き。
  *        要素の最大幅 `max-w-*`（max-w-3xl / max-w-full など）はメディアクエリではないので対象外
- *        （AGENTS.md「@media クエリの管理」に合わせる）
+ *        （AGENTS.md「スタイリング」のブレークポイントの一元管理に合わせる）
  *   4. style prop with spacing properties (margin / padding / gap)
  *
  * Bad:
