@@ -1,87 +1,33 @@
 ---
 name: create-pr
-description: このリポジトリ（katsun0921/katsumascore-front）用のPRを作成または更新する。.github/pull_request_template.md のテンプレートをすべて日本語で埋め、チェックボックスを変更内容に基づいて適切に設定する。
+description: このリポジトリ（katsun0921/katsumascore-front）のPRを作成または更新する。.github/pull_request_template.md を日本語で埋め、チェックボックスを変更内容に合わせ、patch / minor / major のラベルを1つ付ける。
 ---
 
-# PR作成スキル（katsumascore-front）
+# PRの作成・更新（katsumascore-front）
 
-このリポジトリの `.github/pull_request_template.md` テンプレートに従い、日本語でPRを作成または更新する。
+現在のブランチの変更から、`main` 向けのPRを作るか、既存のPRの本文を更新する。タイトル・本文・ラベルの決まりは `AGENTS.md`「GitHub運用」にある。ここには、このリポジトリで漏れやすい点だけを書く。
 
-## ワークフロー
+## 進め方
 
-### 1. 変更内容を把握する
+1. `git log origin/main..HEAD` と `git diff origin/main...HEAD` で、PRに入る変更をすべて把握する。最後のコミットだけで本文を書かない。
+2. `.github/pull_request_template.md` を読み、テンプレートの見出しと順番のまま埋める。
+3. 同じブランチに開いているPRがあれば新しく作らず、その本文を更新する。GitHubのMCPツールでも `gh` でもよい。
+4. PRを作ったら、`patch`・`minor`・`major` のどれか1つのラベルを付ける。ラベルはマージ時の版の上げ方を決めるので、既存のPRを更新するときも付いているか確かめる。
+5. PRのURLと、作成か更新かを報告する。
 
-以下を並列で実行する：
+## 本文の埋め方
 
-```bash
-# mainとの差分コミット一覧
-git log --oneline origin/main..HEAD
-
-# 変更ファイルと差分
-git diff origin/main...HEAD --stat
-git diff origin/main...HEAD
-```
-
-### 2. PRテンプレートを読む
-
-```
-.github/pull_request_template.md
-```
-
-### 3. 現在のブランチ名を取得する
-
-```bash
-git branch --show-current
-```
-
-### 4. 既存PRを確認する
-
-`mcp__github__list_pull_requests` ツールを使用する：
-- owner: `katsun0921`
-- repo: `katsumascore-front`
-- head: `katsun0921:<現在のブランチ名>`
-- state: `open`
-
-### 5. テンプレートを日本語で埋める
-
-**必須ルール（AGENTS.md準拠）：**
-- タイトル形式: `feature: 〇〇を追加` または `bug: 〇〇を修正`
-- タイトル・本文はすべて日本語で記述する
-- 変更種別のチェックボックスは実際の変更に合わせて `[x]` にする
-
-**各セクションの埋め方：**
-
-| セクション | 記述内容 |
+| 節 | 書くこと |
 |---|---|
-| 変更種別 | 変更の種類に該当する項目を `[x]` にする |
-| 概要 | 何を・なぜ変更したかを日本語で記述 |
-| コード変更サマリー | 変更ファイル・変更内容を具体的に箇条書き |
-| レイヤー設計チェック | 変更に関係するルールのみ確認。コンポーネント変更がなければすべて `[x]` |
-| スタイリングチェック | スタイル変更がなければすべて `[x]` |
-| Storybookチェック | 新規コンポーネントなしなら「※対象外」として `[x]` |
-| i18nチェック | i18n変更なしなら「※今回はi18n変更なし」として `[x]` |
-| レンダリング方式チェック | ページ変更なしなら「※今回はページ変更なし」として `[x]` |
-| スクリーンショット | UI変更なしなら「UI変更なし」と記述。ある場合はBefore/Afterを記載 |
-| 関連Issue | 関連するIssue番号があれば `Closes #xxx`、なければ経緯を簡潔に |
+| 変更種別 | 実際の変更に当てはまる項目に `[x]` |
+| 概要 | 何を、なぜ変えたか |
+| コード変更サマリー | 変えたファイルと内容。実行した確認コマンド（`AGENTS.md`「確認コマンド」）と結果も書く。実行していないものは、実行済みと書かず理由を書く |
+| レイヤー設計・スタイリング・Storybook・i18n・レンダリング方式の各チェック | 該当する変更があれば、実際に確かめた項目だけ `[x]`。該当する変更が無ければ、節の先頭に「※対象外（〇〇の変更なし）」と書いて `[x]` にする |
+| スクリーンショット | UIの変更があれば Before / After。無ければ「UI変更なし」 |
+| 関連 Issue | `Closes #xxx`。無ければ経緯を一言 |
 
-### 6. PRを作成または更新する
+## 漏れやすい点
 
-**既存PRがある場合** → `mcp__github__update_pull_request` で本文を更新する
-- owner: `katsun0921`
-- repo: `katsumascore-front`
-- pullNumber: 既存のPR番号
-
-**既存PRがない場合** → `mcp__github__create_pull_request` で新規作成する
-- owner: `katsun0921`
-- repo: `katsumascore-front`
-- head: 現在のブランチ名
-- base: `main`
-
-### 7. ラベルを付ける
-
-PR作成後、`gh pr edit <PR番号> --add-label <patch|minor|major>` でラベルを1つ付ける（`mcp__github__create_pull_request` はラベルを付けられない。既存PRの更新でも、ラベルが無ければ付ける）。
-
-## 完了後の報告
-
-- PRのURL（`https://github.com/katsun0921/katsumascore-front/pull/<番号>`）を伝える
-- 作成か更新かを明示する
+- ページ・API・コンポーネント・lib関数・hooks・型・翻訳ファイルを追加・削除・移動したのに、`docs/FEATURE_LIST.md` を更新していないなら、PRを作る前に更新する。
+- `docs/` を追加・削除・大幅に書き直したときは、Obsidian Vault の関連マップの更新が必要なことを本文に書く（Vaultはこのリポジトリの外にある）。
+- OpenNext / Cloudflare Workers の障害対応なら、`docs/develop/opennext_pages_router_custom_404.md` に追記したかを確かめる。
