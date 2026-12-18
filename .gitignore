@@ -54,6 +54,7 @@ next-env.d.ts
 storybook-static/
 .claude/*
 !.claude/settings.json
+!.claude/hooks/
 !.claude/rules/
 !.claude/skills/
 
