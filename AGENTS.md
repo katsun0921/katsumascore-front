@@ -52,19 +52,19 @@
 
 | レイヤー | 置くもの | 制約 |
 |---|---|---|
-| `components/ui-parts` | 純粋UI（Score、Heading、Badgeなど） | propsを表示するだけ。hooks・state禁止（i18nのみ可） |
+| `components/ui-parts` | 純粋UI（Score、Heading、Badgeなど） | propsを表示するだけ。state禁止。hooksは `useLocale()` などの読み取り専用だけ |
 | `components/ui-layout` | 配置・骨格（Header、Footer、Sidebarなど） | ロジック・データ依存禁止。`children` で構成する |
-| `components/ui-section` | 意味を持つUIのまとまり（PostList、PostSectionなど） | ロジック・hooks禁止。データはpropsで受け取る |
+| `components/ui-section` | 意味を持つUIのまとまり（PostList、PostSectionなど） | state・副作用禁止。hooksは `useLocale()` などの読み取り専用だけ。データはpropsで受け取る |
 | `components/ui-home` | Homeページ専用のUI | ロジック・hooks禁止。HomeTemplateからだけ参照する |
 | `components/features` | hooks・state・ドメイン知識を持つ機能 | ui-parts・ui-sectionを組み合わせる |
 | `components/templates` | 画面構造 | すべて `PageLayout` でラップする（Header・Footerを含むため） |
 | `components/docs`・`components/typography` | Storybook専用の仕様書 | |
 
-迷ったら順に判断する：hooks・stateを持つなら features、意味のあるまとまりなら ui-section、配置・骨格なら ui-layout、それ以外は ui-parts。
+迷ったら順に判断する：state・副作用・propsを書き換える処理を持つなら features、意味のあるまとまりなら ui-section、配置・骨格なら ui-layout、それ以外は ui-parts。
 
 - 1ディレクトリに置くコンポーネントは1つだけ。子コンポーネントは同じディレクトリに置かず、上の基準で適切なレイヤーへ移す。依存の向きと責務がディレクトリから読めるようにするため。
 - 見た目の差分は `variant="grid"` のようなpropではなく、コンポーネントの構造で表す。Post系は PostCard（最小UI）→ PostVariants（レイアウト差分）→ PostList（配置）→ PostSection（意味と余白）→ Template（画面）に分ける。
-- コンポーネント内でデータを取得しない。データは pages で取得し、正規化してpropsで渡す。
+- コンポーネントの中で `fetch` しない。データは pages の `getStaticProps` で取得して正規化し、propsで渡す。クライアント側で取る必要があれば、`src/libs` のカスタムhook（例：`useCategoryPagedPosts`）から `src/pages/api` のAPIルートを呼ぶ。
 - どこからもimportされていないファイルは削除する。残すなら、ファイル先頭に理由を書く。
 - 詳細は [`.claude/rules/src/components.md`](.claude/rules/src/components.md) と、その配下のルールを見る。
 
