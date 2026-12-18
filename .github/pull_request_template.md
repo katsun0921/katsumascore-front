@@ -76,7 +76,7 @@
 
 - [ ] ページファイルにレンダリング方式をコメントで明記した
 - [ ] ISR を使用する場合は `revalidate` 値を設定した
-- [ ] SSR は VOD ページのみに限定した
+- [ ] SSR（`getServerSideProps`）は sitemap など必要なものに限り、通常のページは SSG / ISR にした
 
 ---
 
