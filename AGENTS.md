@@ -1,790 +1,170 @@
-# KatsumaScore フロントエンド設計・移行ガイド（AGENTS.md）
+# KatsumaScore フロントエンド（AGENTS.md）
 
-> v4.5 ― OpenNextトラブル記録の追記先を統一
-> 2026年9月10日
+> v5.0 ― 2026年版。コードから読み取れない決定と理由だけを残し、コードの説明はコード内のコメント・JSDocへ移す
+> 2026年12月18日
 
-## ■ 本ドキュメントの位置付け
+このファイルは、コードを読んでも分からないこと（設計上の決定、その理由、過去の障害、運用ルール、検査コマンド）だけを書く。フォルダ構成やコンポーネントの一覧はコードと `docs/FEATURE_LIST.md` を見る。ここに書くとすぐ古くなるため。
 
-本ドキュメントは以下を統合した唯一の正規仕様である：
+このプロジェクトはWordPressテーマの移植ではなく、Next.js（Pages Router）で再設計したフロントエンドである。
 
-- WordPress → Next.js移行ガイド
-- フロントエンド設計規約
-- Storybook設計ルール
+## 確認コマンド
 
----
+変更後は次を実行し、結果を報告する。実行できなかったものは理由とともに書く。
 
-## ■ GitHub 運用ルール
+- `npm run lint`：ESLint。下の「Lintが検査するルール」はここで落ちる
+- `npm run lint:scss`：stylelint
+- `npm run typecheck`：`next typegen` のあと `tsc --noEmit`。`tsc --noEmit` だけだと、`next-env.d.ts` が無い環境で画像モジュールの型解決に失敗する
+- `npm run test:wp-schema`：WordPress RESTスキーマの欠損値テスト
+- `npm run test:ssg`：SSGのパス・キャッシュ・ページのテスト
+- UIを変えたときは `npm run build-storybook` も通し、Storybookで表示を確かめる
 
-### PR 記述言語（必須）
+`npm test` というスクリプトは無い。
 
-**PR のタイトル・本文はすべて日本語で記述する。**
+## コード内ドキュメント（コメント・JSDoc）
 
-| 項目 | ルール |
-|------|--------|
-| タイトル | `feature:` または `bug:` prefix + 日本語要約 |
-| 概要 | 日本語で記述 |
-| コード変更サマリー | 日本語で記述 |
+設計の説明はこのファイルではなくコードの近くに書く。エージェントも人も、まず触るコードを読むため、理由がそこにあれば守られやすく、コードと一緒に更新される。
 
-```
-✅ 正しい例
-タイトル: feature: PostCard コンポーネントを追加
-概要: 記事一覧ページでサムネイル付きカードを表示するために PostCard を新規作成した。
+- 言語は日本語。識別子・製品名・ツールの指示（`// eslint-disable-next-line ...` など）は元の表記のまま。
+- `export` する関数・コンポーネント・hooks、他から参照されるローカル関数には、直前にJSDoc（`/** ... */`）を書く。内容は、何をするか、引数と戻り値の意味、単位、`null` や空配列を返す条件、優先順位やデフォルトなど呼び出し側が誤用しやすい点。
+- 型・Props型のフィールドは、名前だけで意味や欠損時の扱いが分からないときにJSDocを付ける（例：WordPressで未設定なら `undefined` になる、など）。
+- 分岐・フォールバック・回避策・一見不要に見えるコードには、その理由を `//` で書く。過去の障害が理由なら、障害の内容と関連ドキュメント（`docs/develop/...` やIssue番号）を添える。条件式の言い換えは書かない。
+- モジュールの役割はファイル先頭のブロックコメントにまとめてよい。
+- このファイルや `.claude/rules/` のルールを守るために書いたコードには、ルール名を添えると後から理由を辿れる（例：`// SPファーストDOM：PCではCSSで右列へ移す`）。
+- コードを変えたら、同じ変更でコメントとJSDocも実装に合わせる。古いコメントは無いより悪い。
+- 既存コードへの一括の後付けはしない。触ったコードから整える。
 
-❌ 禁止例
-タイトル: feat: Add PostCard component
-概要: Added PostCard component for displaying article thumbnails.
-```
+## GitHub運用
 
-### PR のラベル（必須）
+- PRのタイトルと本文は日本語で書く。タイトルは `feature:` または `bug:` で始め、日本語で要約する（例：`feature: PostCard コンポーネントを追加`）。
+- PRには `patch`・`minor`・`major` のどれか1つのラベルを付ける。マージ時に共通ワークフロー `release-tag` が、`major` なら1桁目、`minor` なら2桁目、`patch` なら3桁目を上げる。ラベルなしも3桁目が上がるが、付け忘れと区別するため `patch` を付ける。複数あると `major`、`minor`、`patch` の順に優先される。マージ後に付けても打たれたタグは変わらないので、マージ前に付ける。どれにするか決められないときは利用者に確認する。
+- PRのテンプレートとチェックボックスは `create-pr` スキルが埋める。
 
-PRを作成するときは、`patch`・`minor`・`major` のどれか1つのラベルを必ず付ける。マージ時に共通ワークフロー `release-tag` が版を上げる：`major` は1桁目、`minor` は2桁目、`patch` は3桁目（ラベルなしも3桁目だが、付け忘れと区別するため `patch` を付ける）。複数付けたときは `major`、`minor`、`patch` の順に優先する。ラベルはマージする前に付ける（マージ後に付けても、打ったタグは変わらない）。どれにするかは変更の大きさで決め、決められないときは利用者に確認する。
+## ドキュメントの更新先
 
-### PR のラベル（必須）
+- ページ・APIエンドポイント・コンポーネント・lib関数・hooks・型・翻訳ファイルを追加、削除、別レイヤーへ移動したときは、同じコミットで `docs/FEATURE_LIST.md` の該当節を更新する。機能の一覧はこのファイルではなくFEATURE_LISTが正本のため。
+- OpenNext / Cloudflare Workersの障害、再現結果、原因、回避策、バージョン変更、上流Issue・PRの状況は、すべて [`docs/develop/opennext_pages_router_custom_404.md`](docs/develop/opennext_pages_router_custom_404.md) に追記する。記録が分散すると同じ調査を繰り返すため。READMEには詳細を書かず、この記録へのリンクだけを置く。
+- `docs/` の構成（`features/`・`develop/`・`idea/`・`archive/`）は [`docs/README.md`](docs/README.md) を見る。
+- `docs/` にドキュメントを追加・削除・大幅に書き直したら、Obsidian Vault側の `../obsidian/katsumascore-front/_関連マップ.md`（リポジトリ横断なら `../obsidian/_横断マップ.md`）も更新する。Vaultはこのリポジトリの外にあり、クラウドセッションには無い。その場合は更新が必要なことを報告に書く。
 
-PRを作成するときは、`patch`・`minor`・`major` のどれか1つのラベルを必ず付ける。マージ時に共通ワークフロー `release-tag` が版を上げる：`major` は1桁目、`minor` は2桁目、`patch` は3桁目（ラベルなしも3桁目だが、付け忘れと区別するため `patch` を付ける）。複数付けたときは `major`、`minor`、`patch` の順に優先する。ラベルはマージする前に付ける（マージ後に付けても、打ったタグは変わらない）。どれにするかは変更の大きさで決め、決められないときは利用者に確認する。
+## コンポーネントの配置
 
----
+レイヤーと責務：
 
-## ■ OpenNextトラブル記録（必須）
+| レイヤー | 置くもの | 制約 |
+|---|---|---|
+| `components/ui-parts` | 純粋UI（Score、Heading、Badgeなど） | propsを表示するだけ。hooks・state禁止（i18nのみ可） |
+| `components/ui-layout` | 配置・骨格（Header、Footer、Sidebarなど） | ロジック・データ依存禁止。`children` で構成する |
+| `components/ui-section` | 意味を持つUIのまとまり（PostList、PostSectionなど） | ロジック・hooks禁止。データはpropsで受け取る |
+| `components/ui-home` | Homeページ専用のUI | ロジック・hooks禁止。HomeTemplateからだけ参照する |
+| `components/features` | hooks・state・ドメイン知識を持つ機能 | ui-parts・ui-sectionを組み合わせる |
+| `components/templates` | 画面構造 | すべて `PageLayout` でラップする（Header・Footerを含むため） |
+| `components/docs`・`components/typography` | Storybook専用の仕様書 | |
 
-OpenNext / Cloudflare Workersに関する障害、再現結果、原因、回避策、バージョン変更、上流Issue・PRの状況は、必ず [`docs/develop/opennext_pages_router_custom_404.md`](docs/develop/opennext_pages_router_custom_404.md) に追記する。READMEには詳細を書かず、この記録へのリンクだけを維持する。関連するトラブル記録を別ファイルへ分散させない。
+迷ったら順に判断する：hooks・stateを持つなら features、意味のあるまとまりなら ui-section、配置・骨格なら ui-layout、それ以外は ui-parts。
 
----
+- 1ディレクトリに置くコンポーネントは1つだけ。子コンポーネントは同じディレクトリに置かず、上の基準で適切なレイヤーへ移す。依存の向きと責務がディレクトリから読めるようにするため。
+- 見た目の差分は `variant="grid"` のようなpropではなく、コンポーネントの構造で表す。Post系は PostCard（最小UI）→ PostVariants（レイアウト差分）→ PostList（配置）→ PostSection（意味と余白）→ Template（画面）に分ける。
+- コンポーネント内でデータを取得しない。データは pages で取得し、正規化してpropsで渡す。
+- どこからもimportされていないファイルは削除する。残すなら、ファイル先頭に理由を書く。
+- 詳細は [`.claude/rules/src/components.md`](.claude/rules/src/components.md) と、その配下のルールを見る。
 
-## ■ 最重要原則（必読）
+## レイアウト
 
-### 1. レイヤー構成
+- 余白は親が管理し、子コンポーネントはmarginを持たない。置く場所によって余白が変わり、再利用できなくなるため。
+- DOMの順序はSPでの表示順に合わせ、PCでの並び替えはCSS（`grid-column`・`grid-row`・`order`）だけで行う。`display: none` でSP用とPC用のDOMを二重に持たない。中身が二重管理になり、片方だけ直す事故が起きるため。
 
-```
-components/
-├── ui-parts/        ← 純粋UI（最小単位）
-├── ui-layout/       ← 構造（配置・骨格）
-├── ui-section/      ← 意味を持つUIまとまり
-├── ui-home/         ← Home ページ専用の意味あるUI
-├── features/        ← ロジック（hooks / state / ドメイン知識）
-├── templates/       ← 画面構造
-├── docs/            ← Storybook専用ドキュメント
-└── typography/      ← タイポグラフィ仕様
-```
+## スタイリング
 
----
+技術の使い分け：
 
-### 2. レイヤー責務
-
-| レイヤー | 役割 | ルール |
-|----------|------|--------|
-| components/ui-parts | 純粋UI（Score, Heading, Badge等） | propsの値を表示するのみ。hooks/state禁止。i18nのみ許可 |
-| components/ui-layout | 構造（Header, Footer, Sidebar等） | ロジック禁止。データ依存禁止。childrenで構成 |
-| components/ui-section | 意味を持つUIまとまり（PostList, PostSection等） | ロジック禁止。データはpropsで受け取る。hooks禁止 |
-| components/ui-home | Home ページ専用の意味あるUI（HomeCard, HomeCardScrollList等） | ロジック禁止。HomeTemplateからのみ参照される。hooks禁止 |
-| components/features | 機能コンポーネント（PostCard, Search, VodItem等） | hooks/state使用可。ui-parts/ui-sectionを組み合わせる |
-| components/templates | 画面構造（HomeTemplate, PostDetail等） | ページ単位の組み立て |
-| components/docs | Storybook専用（DesignRules等） | 設計・デザインルールの可視化 |
-| components/typography | タイポグラフィ仕様 | フォント・サイズトークンの可視化 |
-| pages | ルーティング・組み立て | |
-
-### 判断基準（コンポーネント配置のフローチャート）
-
-1. **Q1：ロジック（hooks / state）を持つか？** → YES：features / NO：次へ
-2. **Q2：意味を持つUIのまとまりか？** → YES：ui-section / NO：次へ
-3. **Q3：レイアウト（配置・骨格）か？** → YES：ui-layout / NO：ui-parts
-
----
-
-### 3. WordPress依存の隔離
-
-❌ 禁止: post.title.rendered  
-✅ 必須: normalizedPost.title
-
-### 固定ページの親子URL（必須）
-
-- WordPress固定ページの親子関係は公開URLにも反映する。子ページをルート直下のslugだけで表示しない。
-- 正規URLは `/{locale}/{親slug}/{子slug}`。祖先が複数ある場合も階層を保持する。
-- 例: `featured-article` の子ページは `/ja/featured-article/the-lord-of-the-rings-trilogy`。
-- 旧フラットURLから正規URLへは **301** で転送する。Next.jsの `permanent: true`（308）で代用しない。
-- canonical・OG URL・サイト内リンクも正規URLにそろえる。
-- 季節レビューなど専用ルートが既にあるページは、その既存の正規化ルールを優先する。
-
-### 4. WordPress REST スキーマの欠損値チェック（必須）
-
-- `src/libs/api/wordpress/schema.ts` の ACF フィールドを追加・変更するときは、実際の REST 応答で未設定値が `undefined` / `null` / `false` / `""` / `[]` のどれになるか確認する。型の想像だけで `z.string().optional()` などを指定しない。
-- 未設定の補助フィールドを正規化する際は、そのフィールドだけを `undefined` にし、`WPPostSchema` の失敗で投稿全体が一覧から消えないようにする。必要な値の不正を無条件に通す変更はしない。
-- `rating` は未設定時に `false` または `null` が返りうる。これを文字列だけのスキーマで検証すると、TOPページの `mapWPPostToPost` が投稿を除外する。
-- ACF スキーマ変更時は、未設定値と正常値を含む `tests/unit/wp-post-schema.test.ts` を更新し、`npm run test:wp-schema` を実行する。この検査は PR の CI でも実行する。
-
----
-
-## ■ UI設計原則（追加）
-
-### 1. コンポーネント責務分離（厳守）
-
-- PostCard：最小UI（データ表示のみ） → features/Post/
-- PostVariants：レイアウト差分（ラップのみ） → features/Post/
-- PostList：配置（レイアウトエンジン） → ui-section/
-- PostSection：意味と余白 → ui-section/
-- Template：画面構造 → templates/
-
-✅ 必須:
-- すべてのTemplateは`PageLayout`でラップする（Header/Footerを含むため）
-
-❌ 禁止:
-- variantによる分岐（variant="grid" など）
-- コンポーネント内でのデータ取得
-- UIとレイアウト責務の混在
-
----
-
-### 2. レイアウト設計原則
-
-- 余白は親コンポーネントが管理する
-- 子コンポーネントはmarginを持たない
-- 高さは「揃える / 崩す」を意図的に設計する
-- grid崩れを許容しない
-
-#### SPファーストDOM（厳守）
-
-**HTMLのDOM順はSP表示順に合わせる。PCレイアウトへの変更はCSSのみで行う。**
-
-- DOMの並び順 = SPで画面に表示される順序
-- PCで位置が変わる要素（サイドバー等）は `grid-column` / `grid-row` / `order` で再配置する
-- `display: none` で要素を切り替えるDOMの二重管理は禁止
-
-```tsx
-{/* ✅ 正しい — DOM順はSP基準、PCはCSSで右列へ移動 */}
-<div className='homeTemplate__body'>        {/* lg: grid 2カラム */}
-  <section>メインA</section>               {/* lg: grid-column: 1 */}
-  <section className='--sidebar'>サイド1</section>  {/* lg: grid-column: 2 */}
-  <section>メインB</section>               {/* lg: grid-column: 1 */}
-  <section className='--sidebar'>サイド2</section>  {/* lg: grid-column: 2 */}
-</div>
-
-{/* ❌ 禁止 — PCとSPで別DOMを用意する二重管理 */}
-<div className='hidden lg:block'><Sidebar /></div>
-<div className='lg:hidden'><Sidebar /></div>
-```
-
----
-
-### 3. Storybook設計原則
-
-- StorybookはUI確認ツールではなくUI仕様書とする
-- 必ず異常系（Chaos）を含める
-- 以下を最低限含める:
-  - LongTitle
-  - NoImage
-  - MixedData
-  - Dense（10+）
-  - Extreme（20+）
-
----
-
-### 4. データ設計原則
-
-- APIレスポンスは必ずtransformする
-- UIは正規化データのみ扱う
-- null / 欠損を前提に設計する
-
----
-
-### 5. 禁止ルール（強化）
-
-- fetchをcomponents内で使用
-- WordPressレスポンスを直接使用
-- any型の使用
-- ハードコードカラー（#xxxxxx）
-- Tailwindの色指定（bg-blue-500など）
-- `<a href="...">` によるページ遷移 → `<Link>` from `next/link` を使用
-- `<img>` タグの使用 → `<Image>` from `next/image` を使用
-- `style` propの直接使用 → featuresからのpropsとして受け取る場合のみ許可
-- `function` キーワードによる関数宣言 → Arrow関数のみ使用する（`.tsx` / `.ts` すべてに適用）
-- 三項演算子・条件分岐の複雑化 → `const x = a > 0 ? b : c` のような単純な三項演算子と、1回のみの `if / else` のみを許可する。ネストした三項演算子・複数の `if-else if` チェーン・`switch` 文は禁止
-
----
-
-### 7. ディレクトリ単一コンポーネントルール（厳守）
-
-**1ディレクトリに配置するコンポーネントは1つのみ。**
-
-あるコンポーネントの子コンポーネントは、同じディレクトリに置かず適切なレイヤーに移動する。
-このルールは ui-parts / ui-layout / ui-section / features / templates すべてのレイヤーに適用する。
-
-```
-❌ 禁止
-components/ui-layout/Sidebar/
-├── Sidebar.tsx
-├── Profile/        ← 子コンポーネントを同階層に置くのは禁止
-└── WorkInfo/
-
-✅ 正しい
-components/ui-layout/Sidebar/
-└── Sidebar.tsx     ← Sidebar のみ
-
-components/features/Sidebar/
-├── Profile/
-└── WorkInfo/
-```
-
-- ロジック（hooks/state）を持つ子コンポーネント → `features/`
-- 意味を持つUIまとまり → `ui-section/`
-- 汎用的でドメイン非依存な子コンポーネント → `ui-parts/`
-
----
-
-### 6. Lintによる設計強制
-
-本プロジェクトでは以下を自動検出する:
-
-- variantの不正使用
-- コンポーネント内fetch
-- Story未作成
-- ディレクトリ構造違反
-
-👉 設計は「守るもの」ではなく「破れないもの」とする
-
----
-
-## ■ ディレクトリ構成（最新版）
-
-```
-src/
-├── components/
-│   ├── ui-parts/              ← 純粋UI（props表示のみ）
-│   │   ├── Badge/
-│   │   ├── Breadcrumb/
-│   │   ├── CTAButton/
-│   │   ├── Heading/
-│   │   ├── PostCard/           ← Container / Media / Body / Skeleton 等の基礎部品
-│   │   ├── Score/
-│   │   ├── ScoreHexBadge/
-│   │   ├── SearchResultItem/
-│   │   ├── ShareButtons/
-│   │   ├── Tag/
-│   │   ├── VideoEmbed/
-│   │   ├── VodDots/
-│   │   ├── VodLink/
-│   │   └── VodMenuItem/
-│   │
-│   ├── ui-layout/             ← 構造（配置・骨格）
-│   │   ├── Container/
-│   │   ├── Footer/
-│   │   ├── Grid/
-│   │   ├── Header/
-│   │   └── Sidebar/
-│   │
-│   ├── ui-section/            ← 意味を持つUIまとまり
-│   │   ├── PostCard/           ← PostCardImgTop / ImgLeft / ImgOverlay
-│   │   ├── PostList/
-│   │   ├── PostListRow/
-│   │   ├── PostSection/
-│   │   └── ProductBlock/      ← WordPress ACF ブロック（Gutenberg挿入用）表示確認専用TSX
-│   │
-│   ├── ui-home/               ← Home ページ専用の意味あるUI（HomeTemplateからのみ参照）
-│   │   ├── HomeCard/
-│   │   └── HomeCardScrollList/
-│   │
-│   ├── templates/
-│   │   ├── HomeTemplate/
-│   │   ├── ListTemplate/
-│   │   ├── NotFoundTemplate/
-│   │   ├── PageLayout/
-│   │   └── PostDetail/
-│   │
-│   ├── features/
-│   │   ├── navigation/        ← ナビゲーション系
-│   │   │   ├── HeaderNav/
-│   │   │   └── HamburgerMenu/
-│   │   ├── search/            ← 検索系
-│   │   │   ├── Search/
-│   │   │   └── SearchModal/
-│   │   ├── vod/               ← VOD系
-│   │   │   ├── VodItem/
-│   │   │   ├── VodMenu/
-│   │   │   └── VodBadge/
-│   │   ├── pagination/        ← ページネーション
-│   │   │   └── Pagination/
-│   │   ├── Post/              ← 記事系
-│   │   │   ├── PostCard/
-│   │   │   ├── PostContent/
-│   │   │   ├── PostDate/
-│   │   │   ├── types/
-│   │   │   ├── mocks/
-│   │   │   └── index.ts
-│   │   └── ...
-│   │
-│   ├── docs/                  ← Storybook専用ドキュメント
-│   │   └── DesignRules/
-│   │
-│   └── typography/            ← タイポグラフィ仕様
-│       └── Typography/
-│
-├── lib/
-│   └── api/
-│       ├── wordpress.ts
-│       └── wordpress.schema.ts
-│
-├── pages/
-├── styles/
-├── types/
-└── ui-proposals/          ← UIプロトタイプ・提案HTML（実装前の確認用）
-```
-
----
-
-## ■ src/libs のドキュメント（必須）
-
-`src/libs` 配下の `.ts` ファイルでは、**振る舞いを持つ単位**（`export` する関数、クラスのメソッド、モジュール内のローカル関数で他から参照される処理の塊）ごとに、その直前に**説明コメント**を付ける。
-
-| 項目 | ルール |
-|------|--------|
-| 形式 | JSDoc（`/** ... */`）を推奨 |
-| 言語 | 日本語 |
-| 内容 | 何をするか、主な引数・戻り値、優先順位やデフォルトなど呼び出し側が誤用しにくい情報 |
-| ファイル全体 | モジュールの役割はファイル先頭のブロックコメントでまとめてよい（`import` の直後でも可） |
-| 対象外 | 型・定数のみで関数・メソッドを持たないファイル |
-
-詳細なファイル役割の一覧は [`.claude/rules/src/libs.md`](.claude/rules/src/libs.md) を参照する。
-
----
-
-## ■ スタイリング設計（厳守）
-
-### 原則：Tailwind を優先し、SCSS は限定的に使用する
-
-| 対象 | 技術 |
-|------|------|
-| pages | Tailwind |
-| components/ui-parts | Tailwind 必須。SCSSは最小限のみ許可（装飾用途） |
-| components/ui-layout | Tailwind |
-| components/ui-section | SCSS（コンポーネントスコープ）※レイアウト系の複雑さを許容 |
-| components/ui-home | SCSS（コンポーネントスコープ）※ページ固有のスタイル複雑さを許容 |
-| components/templates | Tailwind |
-| components/features | SCSS（コンポーネントスコープ）※ドメインロジックに依存し複雑になるため許容 |
-
-### Tailwind使用ルール
-
-- `padding` / `margin` / `text-align` / `display` / `gap` / `flex` / `grid` 等のレイアウト・余白はTailwindで記述する
-- TailwindのspacingはDesign Tokenに定義された値のみ使用する
-- 使用可能なspacingは `0 / 1 / 2 / 3 / 4 / 5 / 6 / 8 / 10 / 12` のみとする
-- デザイン指定の値がTokenに存在しない場合は、最も近いspacing tokenへ丸めて実装する
-- 例: `14px` は `p-3`、`18px` は `p-4`、`28px` は `p-6`、`36px` は `p-8` を使う
-- `p-[14px]` / `gap-[18px]` のような arbitrary value は使用禁止
-- カラーは必ずCSS変数経由で指定する（例: `bg-[var(--color-footer)]`）
-- Tailwindのデフォルトカラークラス（`bg-blue-500` など）は使用禁止
-- CSS変数の色値はHEXで定義する（例: `#2563eb`）。透明度が必要な場合のみ `rgba()` を許可する
-
-### SCSSの使用範囲（features のみ）
-
-- `font-family` / `font-size` / `letter-spacing` / `line-height` などタイポグラフィ
-- `color`（値はHEX。透明度が必要な場合のみ `rgba(var(--color-xxx-rgb), 0.x)` を使用）
-- `transition` / `transform` などアニメーション
-- `:hover` / `:focus` などインタラクション
-- `@media` によるレスポンシブ（gapの調整など細粒度のもの）
-
-### @media クエリの管理（重要）
-
-- ブレークポイントの値は `globals.css` の `@theme` で一元管理する
-- コンポーネント（TSX / SCSS）に `@media (max-width: 480px)` や `@media (min-width: 1024px)` などの値を直接書かない
-- レスポンシブはTailwindのプレフィックス（`sm:` / `md:` / `lg:`）で表現する
-- SPファーストを原則とし、Media Queryは `min-width` を使用する
-
-```css
-/* globals.css — ブレークポイント定義 */
-@theme inline {
-  --breakpoint-lg: 768px;
-}
-```
-
-```tsx
-{/* コンポーネント — Tailwind プレフィックスで使用 */}
-<ul className='flex gap-3 sm:gap-4 lg:gap-6'>
-```
-
-### 混在禁止
-
-❌ ui-layout・templatesのコンポーネントに`.scss`ファイルを作成しない
-❌ featuresのコンポーネントでTailwindの余白・レイアウトクラスを使用しない。ビジネスロジックや複雑なレイアウトが多々あるためscssファイルのみで運用をする
-❌ コンポーネントのTSX / SCSSに`@media`のブレークポイント値を直書きしない
-❌ TailwindのspacingにDesign Token外の値を使わない
-❌ Tokenにない値を arbitrary value で逃がさない
-❌ `globals.css`にクラスセレクター（`.foo { }`）を書かない → コンポーネントのSCSSに書く
-
-### font-weight は3段階（必須）
-
-使える太さは **400（normal）/ 500（medium）/ 700（bold）** の3つだけとする。600・900 など中間や極端な太さは使わず、700 に統一する。
-
-| 指定方法 | 400 | 500 | 700 |
-|---|---|---|---|
-| Tailwind | `font-normal` | `font-medium` | `font-bold` |
-| SCSS | `400` / `normal` | `500` / `var(--font-weight-medium)` | `700` / `bold` / `var(--font-weight-bold)` |
-
-- 理由: 見出しの Kaisei Tokumin は可変フォントが無く、太さ1種類ごとに全ページ共通の CSS が約31KB（圧縮後）増えて表示を遅らせるため、400 / 700 だけを読み込む。本文・UI の Noto Sans JP / Inter は可変フォントで、どの太さも指定どおりに表示される。600 や 900 を使うと、書体によって 700 になったりならなかったりして見た目がそろわない
-- `font-semibold` / `font-extrabold` / `font-black` / `font-[600]`、`font-weight: 600` などは使わない
-- 新しい太さが必要になったら、`src/pages/_app.tsx` の next/font の指定（Kaisei Tokumin の `weight`）と、CSS の増加量を確認してから決める
-- 検査: TSX は ESLint `katsumascore-ui/no-unsupported-font-weight`、SCSS は stylelint `declaration-property-value-allowed-list` でエラーにする
-
-### Typography同期ルール（必須）
-
-`globals.css`の以下のトークンを追加・削除・変更したら、`src/components/typography/Typography/Typography.tsx`の対応するデータ配列を必ず同期する。
-
-| 変更したトークン | 更新する配列 |
+| 対象 | 使うもの |
 |---|---|
-| `--color-*` | `brandColors` / `surfaceColors` / `textAndFeatureColors` / `serviceColors` |
-| `--font-*` | `fontEntries` |
-| `--font-size-*` | `fontSizeEntries` |
+| pages・ui-layout・templates | Tailwindのみ（`.scss` を作らない） |
+| ui-parts | Tailwind。装飾だけ最小限のSCSSを許可 |
+| ui-section・ui-home・features | コンポーネントスコープのSCSS。features ではTailwindの余白・レイアウトクラスを使わない（ロジックとレイアウトが複雑になりやすく、1か所にまとめるため） |
 
----
+- Tailwindの余白はデザイントークンの `0 / 1 / 2 / 3 / 4 / 5 / 6 / 8 / 10 / 12` だけを使う。デザインの値がトークンに無ければ、最も近い値に丸める（14px→`p-3`、18px→`p-4`、28px→`p-6`、36px→`p-8`）。
+- 色はCSS変数で指定する（例：`bg-[var(--color-footer)]`）。`bg-blue-500` のようなTailwindの既定色は使わない。CSS変数の値はHEXで定義し、透明度が必要なときだけ `rgba()` を使う。
+- ブレークポイントは `globals.css` の `@theme` で一元管理し、レスポンシブはTailwindの `sm:`・`md:`・`lg:` で書く。SPファーストで `min-width` を使う。
+- `globals.css` にクラスセレクターを書かない。コンポーネントのSCSSに書く。
+- font-weightは400・500・700の3つだけ。見出しのKaisei Tokuminは可変フォントが無く、太さを1つ増やすごとに全ページ共通のCSSが約31KB（圧縮後）増えるため、400と700だけを読み込んでいる。600や900は書体によって700になったりならなかったりして、見た目がそろわない。新しい太さが必要なら、`src/pages/_app.tsx` の next/font 指定とCSSの増加量を確かめてから決める。
+- `globals.css` の `--color-*`・`--font-*`・`--font-size-*` を変えたら、`src/components/typography/Typography/Typography.tsx` の対応する配列（`brandColors`・`surfaceColors`・`textAndFeatureColors`・`serviceColors`・`fontEntries`・`fontSizeEntries`）も同期する。Storybookのトークン一覧がこの配列から作られ、自動では追従しないため。
+- 詳細は [`.claude/rules/styling.md`](.claude/rules/styling.md) を見る。
 
-## ■ コンポーネント設計
+## Lintが検査するルール
 
-### PostCard（基準設計）
+次はESLint・stylelintがエラーにするので、ここでは理由だけを残す。例外が必要なら、`eslint-disable` に理由のコメントを添える。
 
-type PostCardData = {
-  id: number
-  title: string
-  excerpt: string
-  thumbnail: string
-  score?: number
-  category?: string
-  href: string
-}
+- 関数はArrow関数で書く（`function` 宣言・関数式は不可）。
+- `any` を使わない。
+- コンポーネント内で `fetch` しない。
+- HEXカラー、font-size、font-familyを直書きしない（トークンを使う）。
+- 余白の任意値（`p-[14px]` など）とブレークポイント値を直書きしない。
+- `variant` でレイアウトを切り替えない。PostSectionからPostCardを直接使わない。PostListに見出しを持たせない。
+- font-weightは400・500・700だけ（TSXはESLint、SCSSはstylelint）。
+- UIの文言は `i18n.ts` を通す（`no-hardcoded-i18n`。今は警告）。
 
----
+Lintが検査しないので、自分で守るもの：
 
-### ■ Post構造設計（重要）
+- ページ遷移は `next/link` の `<Link>`、画像は `next/image` の `<Image>` を使う。
+- `style` propは、featuresから値として受け取る場合だけ使う。
+- ネストした三項演算子、`if`・`else if` の連鎖、`switch` を使わない。単純な三項演算子と1回の `if / else` だけにする。分岐が増えるなら、対応表（オブジェクト）や関数に分ける。
 
-PostCard → UI最小単位（features/Post/）  
-PostVariants → レイアウト差分（features/Post/）  
-PostList → 配置（ui-section/）  
-PostSection → 意味（ui-section/）  
-Template → 画面（templates/）
+## データとWordPress
 
-👉 variantではなく構造で解決する
+- WordPressのREST応答をUIへ直接渡さない。`src/libs/api/wordpress` で取得し、正規化したデータだけをコンポーネントへ渡す（`post.title.rendered` ではなく `normalizedPost.title`）。WordPress側の構造変更をlibsだけで吸収するため。
+- 正規化したデータは、`null` や欠損があるものとして扱う。
+- 記事の言語は、ACFの `lang` フィールドを正とする（`detectLang`）。Polylangは使わない。RESTの `?lang=` はWordPress側で無視されることがあるので、一覧・詳細の最終的な言語の切り分けは、`normalizePosts` / `mapWPPostToPost` の後の `m.lang` で行う。
+- `src/libs/api/wordpress/schema.ts` のACFフィールドを追加・変更するときは、実際のREST応答で未設定値が `undefined`・`null`・`false`・`""`・`[]` のどれになるかを確かめる。`z.string().optional()` は `null` と `false` を通さない。過去に、`rating` が未設定で `false` / `null` になり、`WPPostSchema` の失敗でTOPページから記事が消えた。未設定の補助フィールドは、そのフィールドだけを `undefined` に正規化する。必要な値の不正まで通さない。変更したら `tests/unit/wp-post-schema.test.ts` に正常値と未設定値のケースを足し、`npm run test:wp-schema` を通す（PRのCIでも実行される）。
 
----
+## URL
 
-## ■ レンダリング方式（厳守）
+- WordPress固定ページの親子関係は公開URLに反映する。正規URLは `/{locale}/{親slug}/{子slug}` で、祖先が複数あれば階層をすべて保つ（例：`/ja/featured-article/the-lord-of-the-rings-trilogy`）。
+- 旧フラットURLから正規URLへは **301** で転送する。Next.jsの `permanent: true` は308になるので代用しない。canonical・OG URL・サイト内リンクも正規URLにそろえる。季節レビューなど専用ルートがあるページは、その既存の正規化ルールを優先する。
+- 一覧のページ送りはクエリ `?p=N` で表し、`/p/N` を使わない。両方が200を返すとSearch Consoleで重複コンテンツになり、実際に genre / tag で起きた。詳細は [`.claude/rules/src/pages.md`](.claude/rules/src/pages.md) を見る。
 
-| ページ種別 | レンダリング方式 | 備考 |
-|-----------|----------------|------|
-| 固定ページ | SSG | `getStaticProps` / App Router: `generateStaticParams` |
-| LP / 特集 | SSG | 同上 |
-| 記事・詳細ページ | SSG | 日次ビルドで全件事前生成 + `fallback: 'blocking'`。正常ページに `revalidate` を置かない（404のみ `REVALIDATE_NOT_FOUND`）。パスは `staticPaths.ts` で列挙 |
-| 一覧・アーカイブ | ISR | `revalidate` を設定する |
-| TOP | ISR + 動的取得 | ベースはISR、パーソナライズ等は client-side fetch |
-| VOD | SSR | `getServerSideProps` / App Router: `dynamic = 'force-dynamic'` |
+## レンダリング方式
 
-### 適用ルール
+| ページ | 方式 |
+|---|---|
+| 固定ページ・LP・特集 | SSG（`getStaticProps`） |
+| 記事・詳細 | SSG。日次ビルドで全件を事前生成し、`fallback: 'blocking'`。パスは `src/libs/api/wordpress/staticPaths.ts` で列挙する。正常ページに `revalidate` を置かない（404だけ `REVALIDATE_NOT_FOUND`） |
+| 一覧・アーカイブ | ISR（`revalidate` を設定。値はページごとに決め、既定は60秒） |
+| TOP | ISR。パーソナライズはクライアント側で取得 |
+| VOD | ISR。`getVodList`（カスタムエンドポイント）で1リクエストにまとめ、`revalidate` は `REVALIDATE_DAILY` |
 
-- ページファイル（`pages/` または `app/`）には必ずレンダリング方式をコメントで明記する
-- ISRの `revalidate` 値はページごとに要件定義で決定する（デフォルト: 60秒）
-- SSGページで動的データが必要な場合は client-side fetch（SWR / React Query）を使う
-- SSRはVODページのみに限定する。パフォーマンス上の理由から他ページへの拡大を禁止する
+- ページファイルには、レンダリング方式をコメントで書く。
+- SSR（`getServerSideProps`）は、sitemapなど、どうしても必要なものに限る。パフォーマンス上の理由から、他のページへ広げない。
 
----
+## i18n
 
-## ■ データフロー
+今はフェーズ1（コンポーネント単位）で運用している。頻出語を共通化するのは、実際の重複を観測してからにする。最初から共通辞書を設計しすぎないため。
 
-WordPress API
-↓
-lib/api
-↓
-features（正規化）
-↓
-components
-↓
-pages
+- メッセージはコンポーネント配下の `i18n.ts` に `as const` で定義し、`ja` と `en` の両方のキーを書く。キーは意味ではなくUIの構造で付ける（`logo.alt`、`cta.watch`）。
+- 文言は `t(messages, ['cta', 'watch'], locale)` のようにパス配列で取り出し、`locale` は `useLocale()` から得る。訳が無いと `t` が `console.warn` を出す。
+- Storybookでは全Storyに `I18nProvider` が適用されている。ツールバーで言語を切り替えられ、言語を固定するStoryは `globals: { locale: 'en' }` で指定する。
+- 詳細は [`.claude/rules/src/components/i18n-implementation.md`](.claude/rules/src/components/i18n-implementation.md) と [`.claude/rules/src/components/i18n.md`](.claude/rules/src/components/i18n.md) を見る。
 
-### WordPress 記事の言語（ja / en）
+## Storybook
 
-- **Polylang は使用しない。** 投稿が日本語か英語かは **ACF の `lang` フィールド**を正とする（`src/libs/api/wordpress/lang.ts` の `detectLang`）。
-- REST リクエストに `?lang=ja` / `?lang=en` を付与する場合があるが、WP 側で無視されうる。**一覧・詳細の最終的な言語切り分けは `normalizePosts` / `mapWPPostToPost` 後の `m.lang` で行う。**
+StorybookはUIの仕様書として扱う。表示確認だけで済ませず、崩れやすい入力を必ず載せる：LongTitle、NoImage、MixedData、Dense（10件以上）、Extreme（20件以上）。詳細は [`.claude/rules/storybook.md`](.claude/rules/storybook.md) を見る。
 
----
+## 詳細ルールの場所
 
-## ■ 禁止事項
+Claude Codeは、扱うファイルに当てはまる `.claude/rules/` のファイルを自動で読み込む。Codexなど他のエージェントは自動で読まないので、変更するディレクトリに当てはまるファイルを作業前に読む。
 
-- WordPress生データの使用
-- componentsにロジックを書く
-- スタイル責務違反
-- PageLayoutに処理を書く
+- `src/components/**`：[`components.md`](.claude/rules/src/components.md)、[`config.md`](.claude/rules/src/components/config.md)、[`i18n.md`](.claude/rules/src/components/i18n.md)、[`i18n-implementation.md`](.claude/rules/src/components/i18n-implementation.md)、PostPageは [`postpage.md`](.claude/rules/src/components/ui-section/postpage.md)
+- `src/libs/**`：[`libs.md`](.claude/rules/src/libs.md)
+- `src/pages/**`：[`pages.md`](.claude/rules/src/pages.md)、APIルートは [`api.md`](.claude/rules/src/pages/api.md)
+- `src/types/**`：[`types.md`](.claude/rules/src/types.md)
+- `src/**` のスタイル：[`styling.md`](.claude/rules/styling.md)
+- `.storybook/**`：[`storybook.md`](.claude/rules/storybook.md)
 
----
+## コンテキスト圧縮時に残す情報
 
-## ■ i18n設計
-
-### 原則
-
-- 設計しすぎない。実際の使用頻度から最適化する
-- 初期はコンポーネント単位で分散し、問題を観測してから共通化する
-
-### フェーズ構成
-
-| フェーズ | 状態 | 内容 |
-|----------|------|------|
-| 1（現行） | 運用中 | コンポーネント単位のi18n |
-| 2 | 将来 | 頻出語の検知・警告 |
-| 3 | 将来 | global i18nへ昇格（Design Token化） |
-| 4 | 将来 | `/src/i18n/messages.ts` に統合 |
-
-### フェーズ1ルール（厳守）
-
-- i18nは各コンポーネント内に閉じる
-- messagesはコンポーネント配下の `i18n.ts` に定義する
-- keyはUI構造ベースで命名する（意味ベース禁止）
-- path配列でアクセスする（string直書き禁止）
-
-```ts
-// ✅ 正しい
-const label = t(messages, ['header', 'search'], locale)
-
-// ❌ 禁止
-const label = “検索”
-```
-
-### 実装構成（確定）
-
-```
-src/i18n/
-├── t.ts          — t(messages, path[], locale) 関数。missing時にconsole.warn
-└── provider.tsx  — I18nProvider + useLocale() hook
-
-components/Header/
-└── i18n.ts       — コンポーネントローカルのメッセージ定義
-```
-
-### i18n.ts の書き方
-
-```ts
-export const messages = {
-  logo: {
-    alt: { ja: 'KatsumaScore', en: 'KatsumaScore' },
-  },
-  cta: {
-    watch: { ja: '動画配信を探す', en: 'Find Streaming' },
-  },
-} as const
-```
-
-- `as const` 必須
-- keyはUI構造ベース（`logo.alt`、`cta.watch` など）
-- ja / enの両キー必須
-
-### コンポーネントでの使い方
-
-```tsx
-import { useLocale } from '@/i18n/provider'
-import { t } from '@/i18n/t'
-import { messages } from './i18n'
-
-const locale = useLocale()
-const label = t(messages, ['cta', 'watch'], locale)
-```
-
-### ESLintルール
-
-`katsumascore-ui/no-hardcoded-i18n` — 日本語・英語単語のハードコードを検出（現在: `warn`）
-
-- 将来的に `error` へ昇格する
-- 例外はコメントで個別に許可する:
-
-```ts
-// eslint-disable-next-line katsumascore-ui/no-hardcoded-i18n
-const label = “OK”
-```
-
-### Storybook検証
-
-- `I18nProvider` は `.storybook/preview.ts` のdecoratorで全Storyに適用済み
-- toolbar（globeアイコン）でja / enをリアルタイム切替可能
-- 翻訳漏れは `console.warn` で検知する
-- locale固定のStoryは `globals: { locale: 'en' }` で指定する
-
-```ts
-export const English: Story = {
-  globals: { locale: 'en' },
-}
-```
-
----
-
-## ■ 最終指針
-
-このプロジェクトは「WordPressテーマの移植」ではない。
-“再設計されたフロントエンド”である。
-
-## ■ Claude Code 向けの運用と最重要ルールの要約（旧 CLAUDE.md）
-
-`CLAUDE.md` は本ファイルを読み込むだけにした。旧 `CLAUDE.md` にあった内容を、以下に移した（上の本文と重なる節は、要約として残している）。
-
-最重要ルールのみを記載する。詳細は以下の rules ファイルを参照する。**作業前に、変更するディレクトリに当てはまるファイルを読む。**
-（Claude Code は、各ファイルの `paths` に当てはまるファイルを扱うときに自動で読み込む。Codex など他のエージェントは自動では読まないので、ここから読む。）
-
-> **関連ドキュメント**
-> - コンポーネント設計（`src/components/**`）: [`.claude/rules/src/components.md`](.claude/rules/src/components.md)
-> - スタイリング（`src/**`）: [`.claude/rules/styling.md`](.claude/rules/styling.md)
-> - libs 関数仕様（`src/libs/**`）: [`.claude/rules/src/libs.md`](.claude/rules/src/libs.md)
-> - i18n実装（`src/components/**`・`src/i18n/**`）: [`.claude/rules/src/components/i18n-implementation.md`](.claude/rules/src/components/i18n-implementation.md)
-> - Config 設計（`src/components/**`）: [`.claude/rules/src/components/config.md`](.claude/rules/src/components/config.md)
-> - i18n と Config の責務分離（`src/components/**`）: [`.claude/rules/src/components/i18n.md`](.claude/rules/src/components/i18n.md)
-> - PostPage の設計（`src/components/ui-section/PostPage/**`）: [`.claude/rules/src/components/ui-section/postpage.md`](.claude/rules/src/components/ui-section/postpage.md)
-> - pages（`src/pages/**`）: [`.claude/rules/src/pages.md`](.claude/rules/src/pages.md)
-> - API ルート（`src/pages/api/**`）: [`.claude/rules/src/pages/api.md`](.claude/rules/src/pages/api.md)
-> - 型定義（`src/types/**`）: [`.claude/rules/src/types.md`](.claude/rules/src/types.md)
-> - Storybook（`.storybook/**`）: [`.claude/rules/storybook.md`](.claude/rules/storybook.md)
-> - パッケージ情報: [`package.json`](package.json)
-
----
-
-### ■ Claude Code ワークフロー（推奨）
-
-#### 作業の進め方
-
-大きな変更・不慣れなコードへの修正は、必ず以下の順序で進める：
-
-1. **Explore（調査）** — plan mode でコードを読み、変更箇所を把握する
-2. **Plan（設計）** — 変更ファイルと実装方針を明示する
-3. **Implement（実装）** — テストを書き、実装し、検証する
-4. **Commit（コミット）** — 説明的なコミットメッセージで変更を記録する
-
-小さな変更（typo修正・変数名変更・1ファイルのみの修正）は Explore/Plan を省略してよい。
-
-#### 検証基準を必ず指定する（IMPORTANT）
-
-Claude に実装を依頼するときは、**「どうすれば正しいか確認できるか」を必ず伝える**。
-
-```
-✅ 正しい依頼の例
-「validateEmail 関数を実装してください。
-テストケース: user@example.com → true、invalid → false。
-実装後に npm test を実行して確認してください。」
-
-❌ 不十分な例
-「validateEmail を実装してください。」
-```
-
-- テストがある場合: `npm test` / `npm run lint` の実行を指示する
-- 型チェックは `npm run typecheck` を使う（`tsc --noEmit` 単体だと `next-env.d.ts` が無い環境で画像モジュールの型解決に失敗する）
-- UIの変更: スクリーンショットとの比較を指示する
-- ビルドエラー: エラー全文を貼り付け、根本原因の修正を指示する
-
-#### コンテキスト管理（IMPORTANT）
-
-| 状況 | 対応 |
-|------|------|
-| 無関係なタスクへ移行するとき | `/clear` でコンテキストをリセットする |
-| 同じ修正を2回以上やり直したとき | `/clear` して、より具体的なプロンプトで再開する |
-| 調査に大量のファイル読み込みが必要なとき | サブエージェントに委譲して main コンテキストを汚染しない |
-| 長期タスクで途中終了したとき | `claude --continue` で再開する |
-| コンテキスト使用量を確認したいとき | `/context` で何が容量を消費しているか確認する |
-| 部分的に圧縮したいとき | `/compact focus on the API changes` のように指示付きで圧縮する |
-| 変更をやり直したいとき | `Esc + Esc` または `/rewind` で以前の状態に戻す |
-
-#### CLAUDE.md 自体のメンテナンス
-
-- 各ルールについて「これがないと Claude が間違えるか？」を確認する
-- YESなら残す / NOなら削除する
-- **目安は200行以内**。超えたら参照ドキュメントはスキル（`.claude/skills/`）へ移動する
-- ルールが無視されていると感じたら CLAUDE.md が肥大化しているサイン → 精査して削る
-- 言語・ディレクトリ固有のルールは `.claude/rules/` に分割できる（パス指定で自動ロード）
-- 繰り返し呼び出すワークフローは `.claude/skills/` にスキルとして保存する（`/<name>` で呼び出し）
-
-#### docs/FEATURE_LIST.md のメンテナンス（IMPORTANT）
-
-**新機能の追加・既存機能の削除・大きなリファクタリングを行ったときは、必ず `docs/FEATURE_LIST.md` を同じコミット内で更新する。**
-
-| 変更の種類 | 更新対象セクション |
-|-----------|-----------------|
-| ページ追加 / 削除 | §1 ページ一覧 |
-| API エンドポイント追加 / 削除 | §2 API エンドポイント |
-| コンポーネント追加 / 削除 / 別レイヤーへ移動 | §3 コンポーネント一覧 |
-| lib 関数・hooks 追加 / 削除 | §4 ライブラリ関数 / §5 Hooks |
-| 型定義追加 / 削除 | §6 型定義 |
-| 翻訳ファイル追加 / 削除 | §7 i18n |
-| `docs/develop/` → `docs/features/` へ昇格（仕様公開） | §10 関連ドキュメント |
-
-> **docs/ ディレクトリ構成:** `features/`（使用中）/ `develop/`（開発中）/ `idea/`（未着手）/ `archive/`（完了・見送り）。詳細は [`docs/README.md`](docs/README.md) を参照。
-
-> **Obsidian関連マップの更新（IMPORTANT）:** `docs/` にドキュメントを追加・削除・大幅リライトしたら、Obsidian Vault側の [`../obsidian/katsumascore-front/_関連マップ.md`](../obsidian/katsumascore-front/_関連マップ.md) も同じタイミングで更新する（新規ファイルの関連付け追加、削除ファイルの記載除去）。あわせてリポジトリ横断の関連がある場合は [`../obsidian/_横断マップ.md`](../obsidian/_横断マップ.md) も確認・更新する。これらのマップファイルは本リポジトリではなくObsidian Vault（`katsumscore/obsidian/`）側の管理物。
-
-
-### ■ 最重要原則（必読）
-
-#### レイヤー責務
-
-| レイヤー | 役割 | ルール |
-|----------|------|--------|
-| ui-parts | 純粋UI | propsの値を表示のみ。hooks/state禁止 |
-| ui-layout | 構造 | ロジック禁止。childrenで構成 |
-| ui-section | 意味を持つUIまとまり | ロジック禁止。データはpropsで受け取る |
-| ui-home | Home専用UI | ロジック禁止。HomeTemplateからのみ参照 |
-| features | ロジック | hooks/state使用可 |
-| templates | 画面構造 | PageLayoutでラップ必須 |
-
-**配置フローチャート:** ロジックあり → features / 意味あるUI → ui-section / レイアウト → ui-layout / それ以外 → ui-parts
-
-#### WordPress依存の隔離
-
-❌ 禁止: `post.title.rendered`  
-✅ 必須: `normalizedPost.title`
-
-#### WordPress REST スキーマの欠損値チェック
-
-- `src/libs/api/wordpress/schema.ts` の ACF フィールドを追加・変更するときは、実際の REST 応答で未設定値（`undefined` / `null` / `false` / `""` / `[]`）を確認し、必要な値だけ正規化する。`z.string().optional()` は `null` や `false` を許可しない。
-- 補助フィールドの型違いで `WPPostSchema` が投稿全体を落とさないか、`mapWPPostToPost` を通して検証する。`rating: false/null` は TOP の記事が消える原因になりうる。
-- ACF スキーマを変更したら `tests/unit/wp-post-schema.test.ts` に正常値と未設定値のケースを追加し、`npm run test:wp-schema` を実行する。PR の CI でも同じ検査を実行する。
-
----
-
-### ■ 禁止ルール
-
-**YOU MUST NOT** 以下を行うこと：
-
-- fetchをcomponents内で使用・WordPressレスポンスを直接使用・any型の使用
-- ハードコードカラー（`#xxxxxx`）・Tailwindの色指定（`bg-blue-500`など）
-- `<a href>` によるページ遷移 → `<Link>` 使用 / `<img>` → `<Image>` 使用
-- `function` キーワードによる関数宣言 → Arrow関数のみ（`.tsx` / `.ts` すべて）
-- ネストした三項演算子・`if-else if` チェーン・`switch` 文
-- 1ディレクトリに複数コンポーネントを配置
-- どこからもimportされていないファイルを放置する → **削除する**。残す場合はファイル先頭に理由をコメントで明記する
-
----
-
-### ■ レンダリング方式（厳守）
-
-| ページ種別 | 方式 | 備考 |
-|-----------|------|------|
-| 固定ページ / LP | SSG | `getStaticProps` |
-| 記事・詳細ページ | SSG | 日次ビルドで全件事前生成 + `fallback: 'blocking'`。正常ページに `revalidate` を置かない（404のみ `REVALIDATE_NOT_FOUND`）。パスは `staticPaths.ts` で列挙 |
-| 一覧・アーカイブ | ISR | `revalidate` を設定する |
-| TOP | ISR + client fetch | パーソナライズは client-side fetch |
-| VOD | ISR | `getVodList`（カスタムエンドポイント）で1リクエスト化。`revalidate` は `REVALIDATE_DAILY` |
-
-- ページファイルには必ずレンダリング方式をコメントで明記する
-
----
-
-### ■ データフロー
-
-```
-WordPress API → lib/api → features（正規化） → components → pages
-```
-
-- **言語判定:** ACF `lang` フィールドを正とする（`detectLang`）
-- **最終フィルタ:** `normalizePosts` / `mapWPPostToPost` 後の `m.lang` で行う
-
----
-
-### Compact Instructions
-
-コンテキスト圧縮時に必ず保持する情報：
-
-- 変更済みファイルの一覧
+- 変更したファイルの一覧
 - 実行中のタスクとその目的
-- テストコマンド（`npm test` / `npm run lint` / `npm run lint:scss` / `npm run typecheck`）
-- 未解決の問題・エラーの内容
-
-
-<!-- BEGIN:nextjs-agent-rules -->
+- 確認コマンドの結果と、未解決のエラー
 
 ## This is NOT the Next.js you know
 
