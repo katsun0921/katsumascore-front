@@ -1,16 +1,41 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(npm view:*)",
-      "Bash(.env.local:*)",
-      "Bash(npx tsc:*)",
-      "Bash(for f:*)",
-      "Bash(do echo:*)",
-      "Bash(done)",
-      "Bash(grep \"\\\\.scss$\")",
-      "Bash(npm run:*)",
-      "Bash(node -e ' *)",
-      "Bash(grep -v \"^$\")"
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.env.development)",
+      "Read(.env.production)",
+      "Bash(*wrangler secret put*)",
+      "Bash(*wrangler secret delete*)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

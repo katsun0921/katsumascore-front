@@ -20,6 +20,8 @@
 
 `npm test` というスクリプトは無い。
 
+クラウドのセッションでは、`.claude/hooks/on-stop.sh`（Stop フック）がターンの終わりに同じ確認を実行し、失敗すると作業に戻す。プロンプトの指示は会話の圧縮で消えることがあり、必ず走らせたい確認はフックにするため。3回続けて失敗するとフックは止めなくなるので、失敗が残ったら報告に書く。手元のセッションでは実行しない（フックはサンドボックスの外で動くため）。確認コマンドを変えたら、フックの `check` 関数も合わせる。
+
 ## コード内ドキュメント（コメント・JSDoc）
 
 設計の説明はこのファイルではなくコードの近くに書く。エージェントも人も、まず触るコードを読むため、理由がそこにあれば守られやすく、コードと一緒に更新される。
@@ -159,6 +161,15 @@ Claude Codeは、扱うファイルに当てはまる `.claude/rules/` のファ
 - `src/types/**`：[`types.md`](.claude/rules/src/types.md)
 - `src/**` のスタイル：[`styling.md`](.claude/rules/styling.md)
 - `.storybook/**`：[`storybook.md`](.claude/rules/storybook.md)
+
+## 権限（.claude/settings.json）
+
+一度間違えると戻せない操作は、`.claude/settings.json` の deny ルールで止めている。秘密値のファイルを読む、未コミットの変更を消すgit操作、force push、PRのマージ、`wrangler secret put` / `delete`が対象。deny ルールはauto modeの判定より先に効き、会話が圧縮されても消えないため。
+
+- deny に足すのは、取り消せない操作だけにする。コードの誤りのように戻せるものは足さない。
+- Bashのルールはコマンドの文字列しか見ないので、別の書き方なら通る。ルールがあっても、このファイルの禁止事項は守る。
+- 承認で増えた allow ルールは、各自の `.claude/settings.local.json`（git管理外）に置き、リポジトリに入れない。具体的な allow ルールはauto modeの判定を素通りさせるため。
+- `.claude/hooks/` と `.claude/settings*.json` は Edit を deny にしている。Claude が確認やルールを自分で緩められないようにするため。変えるときは利用者が編集するか、一時的に deny を外す。
 
 ## コンテキスト圧縮時に残す情報
 
