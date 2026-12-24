@@ -205,7 +205,8 @@ post 専用のレビュー基本情報。`lang` はリニューアルに伴い C
 | 監督 | `director` | `field_63db4c604a564` | text |
 | 主要な登場人物一覧 | `actors_filed` | `field_63e5c5e2c9edc` | repeater |
 | 配給会社 | `film_studio` | `field_63db4cf14a566` | text |
-| 制作会社 | `production_studio` | `field_63db4d254a567` | text |
+| 制作会社 | `production_studio` | `field_63db4d254a567` | post_object（company） |
+| 制作会社 (Text Only) | `production_studio_text_fields` | `field_6a94c1f0e7f01` | group（company 未登録の会社用。オンのとき `production_studio` より優先） |
 | 公式サイトのURL | `official_url` | `field_612021110983c` | url |
 | 公式SNS | `official_sns` | `field_68c58083a98c3` | （複合） |
 | Video Code | `video_code` | `field_6120218a0983e` | text |

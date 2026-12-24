@@ -138,10 +138,34 @@ export const mapFilmStudiosFromParsedWp = (wp: ParsedWPPost, locale: string): TS
   return collectCompanyEntriesFromAcf(acf?.film_studio, locale);
 };
 
-/** ACF `production_studio`（制作会社・company CPT）から `TStudioEntry[]` を構築する。 */
+/**
+ * ACF `production_studio_text_fields`（company CPT に登録の無い制作会社をテキストで入力するグループ）から
+ * 社名を取り出す。`is_production_studio_text` がオフ、または社名が空なら空配列を返す。
+ */
+const collectProductionStudiosFromTextField = (raw: unknown, locale: string): TStudioEntry[] => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const group = raw as Record<string, unknown>;
+  const isTextMode =
+    group.is_production_studio_text === true ||
+    group.is_production_studio_text === "1" ||
+    group.is_production_studio_text === 1;
+  if (!isTextMode || typeof group.production_studio_text !== "string") return [];
+  // 監督名と違い半角カンマでは区切らない。「Toho Co., Ltd.」のように社名に含まれるため
+  const names = group.production_studio_text
+    .split(/[、\n|]/)
+    .map((s) => extractLocaleNameFromCombined(stripHtml(s).trim(), locale));
+  // 空要素の除去と重複除去は、配列を受け取る既存の正規化に任せる
+  return collectCompanyEntriesFromAcf(names, locale);
+};
+
+/**
+ * 制作会社の `TStudioEntry[]` を構築する。テキスト入力（`production_studio_text_fields`）が有効ならそれを優先し、
+ * 無ければ ACF `production_studio`（company CPT）を使う。テキスト入力の会社は企業ページが無いため `href` を持たない。
+ */
 export const mapProductionStudiosFromParsedWp = (wp: ParsedWPPost, locale: string): TStudioEntry[] => {
   const acf = wp.acf as Record<string, unknown> | undefined;
-  return collectCompanyEntriesFromAcf(acf?.production_studio, locale);
+  const textEntries = collectProductionStudiosFromTextField(acf?.production_studio_text_fields, locale);
+  return textEntries.length > 0 ? textEntries : collectCompanyEntriesFromAcf(acf?.production_studio, locale);
 };
 
 /**
