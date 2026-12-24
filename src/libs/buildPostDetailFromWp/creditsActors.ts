@@ -153,8 +153,8 @@ const collectProductionStudiosFromTextField = (raw: unknown, locale: string): TS
   // 監督名と違い半角カンマでは区切らない。「Toho Co., Ltd.」のように社名に含まれるため
   const names = group.production_studio_text
     .split(/[、\n|]/)
-    .map((s) => extractLocaleNameFromCombined(stripHtml(s).trim(), locale));
-  // 空要素の除去と重複除去は、配列を受け取る既存の正規化に任せる
+    .map((s) => extractLocaleNameFromCombined(s.trim(), locale));
+  // HTML の除去・デコード、空要素の除去と重複除去は、配列を受け取る既存の正規化に任せる
   return collectCompanyEntriesFromAcf(names, locale);
 };
 

@@ -115,3 +115,14 @@ test('制作会社のテキスト入力がオンなら company CPT より優先�
   assert.deepEqual(productionStudiosOf(acf, 'en'), [{ name: 'Toho Co., Ltd.' }, { name: 'C&I' }]);
   assert.deepEqual(productionStudiosOf({ ...acf, production_studio: false }), [{ name: '東宝' }, { name: 'C&I' }]);
 });
+
+test('制作会社のテキストはHTMLタグを除去し、文字参照を一度だけデコードする', () => {
+  const group = {
+    is_production_studio_text: true,
+    production_studio_text: '映像社 / <b>&lt;A&gt; Pictures</b>、C&amp;amp;I',
+  };
+  assert.deepEqual(productionStudiosOf({ production_studio_text_fields: group }, 'en'), [
+    { name: '<A> Pictures' },
+    { name: 'C&amp;I' },
+  ]);
+});
