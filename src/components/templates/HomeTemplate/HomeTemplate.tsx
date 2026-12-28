@@ -5,7 +5,8 @@ import { AdBanner } from '@/components/ui-section/AdBanner';
 import { HomeRanking } from '@/components/ui-home/HomeRanking';
 import { HomeCardScrollList } from '@/components/ui-home/HomeCardScrollList';
 import { HomeVodFinder } from '@/components/ui-home/HomeVodFinder';
-import { HomeReleaseHighlight } from '@/components/ui-home/HomeReleaseHighlight';
+// TODO: 今週の劇場公開 / 今週のVOD配信開始セクションは運用見直しのため一時的に非表示（復活時はこのコメントアウトを解除する）
+// import { HomeReleaseHighlight } from '@/components/ui-home/HomeReleaseHighlight';
 import { HomeCuratedPosts } from '@/components/ui-home/HomeCuratedPosts';
 import { HomeCuratedSeries } from '@/components/ui-home/HomeCuratedSeries';
 import { HomeRecommend } from '@/components/ui-home/HomeRecommend';
@@ -20,11 +21,13 @@ import type { HomeTemplateProps } from './HomeTemplate.types';
  * DOM順はSPファースト。body（.homeTemplate__body）は SP / PC とも 1 列の縦積み。
  *
  * 表示順:
- *   Hero → 広告バナー（ja） → VOD バッジ凡例 → 劇場公開/VOD配信 最新情報 → 劇場公開中 → キュレーション枠 → Ranking → 最新レビュー
+ *   Hero → 広告バナー（ja） → VOD バッジ凡例 → 劇場公開中 → キュレーション枠 → Ranking → 最新レビュー
  *   → 注目のアニメ → 高評価 → Recommend → 特集 → VOD
  *
  * ※ ショート動画セクション（HomeShorts）は一時的に非表示中。
  *   最新レビューと注目のアニメの間のコメントアウトを解除すると復活する。
+ * ※ 今週の劇場公開 / 今週のVOD配信開始セクション（HomeReleaseHighlight）は運用見直しのため一時的に非表示中。
+ *   VOD バッジ凡例と劇場公開中の間のコメントアウトを解除すると復活する。
  */
 export const HomeTemplate = ({
   hero,
@@ -41,8 +44,7 @@ export const HomeTemplate = ({
   vodFinderItems,
   featuredItems,
   curatedCollections,
-  theaterReleaseHighlight,
-  vodReleaseHighlight,
+  // theaterReleaseHighlight, vodReleaseHighlight, — 今週の劇場公開 / VOD配信開始セクション一時非表示のため未使用
 }: HomeTemplateProps) => {
   const locale = useLocale();
 
@@ -62,6 +64,7 @@ export const HomeTemplate = ({
           <VodLegend services={vodFinderItems.map((item) => item.vod)} badgeColor='light' />
         </section>
 
+        {/* 今週の劇場公開 / 今週のVOD配信開始セクションは運用見直しのため一時的に非表示（復活時はこのコメントアウトを解除する）
         {(theaterReleaseHighlight || vodReleaseHighlight) && (
           <section className='homeTemplate__section'>
             <HomeReleaseHighlight
@@ -73,6 +76,7 @@ export const HomeTemplate = ({
             />
           </section>
         )}
+        */}
 
         {nowShowingPosts.length > 0 && (
           <section className='homeTemplate__section'>

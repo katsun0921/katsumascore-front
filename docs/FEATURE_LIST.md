@@ -167,7 +167,7 @@ HomeTemplate からのみ参照。ロジック禁止。
 | `HomeCuratedSeries` | `components/ui-home/HomeCuratedSeries` | TOP キュレーション枠（kind: series / franchise）。シリーズ見出し + 作品記事の横スクロール |
 | `HomeRecommend` | `components/ui-home/HomeRecommend` | おすすめ表示 |
 | `HomeVodFinder` | `components/ui-home/HomeVodFinder` | VOD 検索機能 |
-| `HomeReleaseHighlight` | `components/ui-home/HomeReleaseHighlight` | 劇場公開・VOD配信情報の最新1件ずつのハイライト表示 |
+| `HomeReleaseHighlight` | `components/ui-home/HomeReleaseHighlight` | 劇場公開・VOD配信情報の最新1件ずつのハイライト表示 ※TOPページでは運用見直しのため一時的に非表示（HomeTemplate でコメントアウト中） |
 
 ### 3.4 ui-section（意味のある UI・31 コンポーネント）
 
