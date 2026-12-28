@@ -1,3 +1,8 @@
+/**
+ * HomeReleaseHighlight — TOPページの「今週の劇場公開」「今週のVOD配信開始」セクション。
+ *
+ * 運用見直しに伴う一時的な非表示のため削除せず残している。復活時は HomeTemplate.tsx のコメントアウトを解除する。
+ */
 import Link from 'next/link';
 import { linkLocaleForHref } from '@/libs/nextLinkLocale';
 import type { ReleaseWorkItem } from '@/libs/releaseWorks';
