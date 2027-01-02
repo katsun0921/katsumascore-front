@@ -7,7 +7,7 @@ const ICON_ATTR = 'data-external-icon';
 
 /** アイコンを付けない（ボタン・カード型リンク）アンカーの祖先セレクタ */
 const ICON_EXCLUDE_SELECTOR =
-  '.product-block, .wp-block-button, .vlp-link-container, .twitter-tweet, .instagram-media, .tiktok-embed';
+  '.product-block, .wp-block-button, .vlp-link-container, .link-card, .twitter-tweet, .instagram-media, .tiktok-embed';
 
 /** www. の有無を無視してホスト名を比較できるよう正規化する */
 const normalizeHost = (hostname: string): string => {

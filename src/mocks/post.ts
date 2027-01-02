@@ -405,6 +405,28 @@ export const mockPostContentDefensive: PostContentData = {
 // ─────────────────────────────────────────────
 // Visual Link Preview（WPプラグイン出力のHTML）
 // ─────────────────────────────────────────────
+/** テーマの内部リンクカード（acf/link-card）。長いタイトル・抜粋なしを含む */
+export const mockPostContentLinkCard: PostContentData = {
+  content: `
+    <p>内部リンクカードの表示確認です。</p>
+    <div class="wp-block-acf-link-card link-card">
+      <div class="link-card__image"><img src="/images/mock-image.webp" alt="" width="480" height="270" loading="lazy" decoding="async" /></div>
+      <div class="link-card__body">
+        <p class="link-card__label">あわせて読みたい</p>
+        <p class="link-card__title"><a class="link-card__link" href="/ja/anime/wolf-children">『おおかみこどもの雨と雪』レビュー</a></p>
+        <p class="link-card__excerpt">人間の母と、おおかみおとこの父を持つ姉弟の成長を描いた作品です。田舎の四季と家族の時間を、細やかな作画で追っていきます。それぞれが自分の生き方を選ぶまでの歩みを振り返ります。</p>
+      </div>
+    </div>
+    <div class="wp-block-acf-link-card link-card">
+      <div class="link-card__body">
+        <p class="link-card__label">あわせて読みたい</p>
+        <p class="link-card__title"><a class="link-card__link" href="/ja/movie/long-title">とても長いタイトルの記事は折り返して全体を表示し、右端の矢印やカードの枠と重ならないことを確認するためのサンプルタイトルです</a></p>
+      </div>
+    </div>
+    <p>カードの後の本文です。</p>
+  `,
+};
+
 export const mockPostContentVisualLinkPreview: PostContentData = {
   content: `
     <h2>Visual Link Preview</h2>
