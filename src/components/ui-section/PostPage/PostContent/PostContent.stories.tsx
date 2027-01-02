@@ -5,6 +5,7 @@ import {
   mockPostContentDefensive,
   mockPostContentFull,
   mockPostContentGutenberg,
+  mockPostContentLinkCard,
   mockPostContentLinks,
   mockPostContentLists,
   mockPostContentMedia,
@@ -99,5 +100,12 @@ export const VisualLinkPreview: Story = {
 export const FullContent: Story = {
   args: {
     content: mockPostContentFull.content,
+  },
+};
+
+/** 内部リンクカード（テーマの acf/link-card ブロック） */
+export const LinkCard: Story = {
+  args: {
+    content: mockPostContentLinkCard.content,
   },
 };

@@ -896,6 +896,103 @@
     }
   }
 
+  // -- 内部リンクカード（WPテーマの acf/link-card ブロック） --
+  // DOM: .link-card > .link-card__label + .link-card__title > a.link-card__link + .link-card__excerpt
+  // リンクはタイトルだけにして ::after でカード全体に広げる（読み上げが抜粋まで続かないように）
+  .link-card {
+    position: relative;
+    margin: var(--space-40) 0;
+    padding: var(--space-16) var(--space-48) var(--space-16) var(--space-16);
+    border: 1px solid var(--color-border-muted);
+    border-left: 4px solid var(--color-category);
+    border-radius: 6px;
+    background-color: var(--color-bg);
+    transition: box-shadow 250ms ease-in-out;
+
+    // 右端の矢印（押せることを示す）
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: var(--space-24);
+      width: 0.5em;
+      height: 0.5em;
+      border-top: 2px solid var(--color-primary);
+      border-right: 2px solid var(--color-primary);
+      transform: translateY(-50%) rotate(45deg);
+      transition: right 250ms ease-in-out;
+    }
+
+    &:hover {
+      box-shadow: 0 2px 10px rgba(var(--color-black-rgb), 0.1);
+
+      &::after {
+        right: var(--space-16);
+      }
+
+      .link-card__link {
+        color: var(--color-primary);
+      }
+    }
+  }
+
+  .link-card__label {
+    margin: 0 0 var(--space-4);
+    color: var(--color-primary);
+    font-size: 0.75em;
+    font-weight: 700;
+  }
+
+  .link-card__title {
+    margin: 0 0 var(--space-8);
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  // 汎用 a のスタイル（下線・ホバー余白）を打ち消す
+  .link-card__link {
+    border: none;
+    color: var(--color-text-primary);
+
+    &:hover,
+    &:hover:hover {
+      margin: 0;
+      padding: 0;
+      border: none;
+      background-color: transparent;
+      opacity: 1;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .link-card__excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.875em;
+    line-height: 1.7;
+    text-align: left;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   // -- Visual Link Preview（WPプラグイン。ProductBlock と同じカード意匠に揃える） --
   // DOM: .vlp-link-container > a.vlp-link（全面を覆う空アンカー）
   //                          + .vlp-layout-zone-side（画像）
