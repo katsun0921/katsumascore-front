@@ -897,12 +897,16 @@
   }
 
   // -- 内部リンクカード（WPテーマの acf/link-card ブロック） --
-  // DOM: .link-card > .link-card__label + .link-card__title > a.link-card__link + .link-card__excerpt
+  // DOM: .link-card > .link-card__image（アイキャッチがある時だけ） + .link-card__body
+  //      body の中: .link-card__label + .link-card__title > a.link-card__link + .link-card__excerpt
   // リンクはタイトルだけにして ::after でカード全体に広げる（読み上げが抜粋まで続かないように）
   .link-card {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
     margin: var(--space-40) 0;
-    padding: var(--space-16) var(--space-48) var(--space-16) var(--space-16);
+    padding: var(--space-16) var(--space-40) var(--space-16) var(--space-16);
     border: 1px solid var(--color-border-muted);
     border-left: 4px solid var(--color-category);
     border-radius: 6px;
@@ -914,7 +918,7 @@
       content: '';
       position: absolute;
       top: 50%;
-      right: var(--space-24);
+      right: var(--space-16);
       width: 0.5em;
       height: 0.5em;
       border-top: 2px solid var(--color-primary);
@@ -927,13 +931,38 @@
       box-shadow: 0 2px 10px rgba(var(--color-black-rgb), 0.1);
 
       &::after {
-        right: var(--space-16);
+        right: var(--space-8);
       }
 
       .link-card__link {
         color: var(--color-primary);
       }
     }
+  }
+
+  .link-card__image {
+    flex-shrink: 0;
+    width: 80px;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
+      border-radius: 4px;
+      box-shadow: none;
+
+      // 汎用 img:hover の浮き上がりを無効化（カード全体のホバーに統一）
+      &:hover {
+        transform: none;
+        box-shadow: none;
+      }
+    }
+  }
+
+  .link-card__body {
+    flex: 1;
+    min-width: 0;
   }
 
   .link-card__label {
@@ -1362,6 +1391,10 @@
 
     .vlp-layout-zone-side {
       margin: 0;
+    }
+
+    .link-card__image {
+      width: 128px;
     }
 
     .alignleft {
